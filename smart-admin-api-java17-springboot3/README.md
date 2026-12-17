@@ -433,6 +433,7 @@ Controller  →  Service  →  Manager  →  Dao (Mapper)
 | `spring.cache.type` | `redis` | 缓存实现 |
 | `file.storage.mode` | `local` | `local` 本地存储 / `cloud` S3 兼容云存储 |
 | `file.storage.local.upload-path` | `/home/smart_admin_v3/upload/` | 本地文件上传目录 |
+| `file.storage.cloud.*` | 见配置文件 | 云存储（OSS / MinIO / S3 兼容）连接、桶、公网地址前缀及 `path-style-access` |
 | `server.tomcat.accesslog` | 启用 | Tomcat 访问日志，位于 `${project.log-directory}/tomcat-logs` |
 | `springdoc` / `knife4j` | 启用 | 接口文档开关与访问认证 |
 | `access-control-allow-origin` | `*` | 跨域允许来源（生产环境请收紧） |
@@ -496,6 +497,29 @@ public void saveAcrossDataSources() {
 - `@DS` 可标注在类或方法上，方法级优先；同一方法内切换数据源时，事务需使用 `@DSTransactional`，普通 `@Transactional` 仅对当前数据源生效。
 - 多实例部署且需要强一致跨库事务时，需额外引入 Seata 等分布式事务方案。
 - 每个数据源可单独配置 `druid`、`driver-class-name`、`url`、`username`、`password`、`type` 等属性；`primary` 指定的数据源为默认数据源。
+
+### 对象存储（OSS / MinIO）
+
+文件存储支持本地与 S3 兼容云存储两种模式，通过 `file.storage.mode` 切换。MinIO 配置示例：
+
+```yaml
+file:
+  storage:
+    mode: cloud
+    cloud:
+      region: us-east-1
+      endpoint: http://127.0.0.1:9000
+      bucket-name: smart-admin
+      access-key: minioadmin
+      secret-key: minioadmin
+      private-url-expire-seconds: 3600
+      public-url-prefix: http://127.0.0.1:9000/smart-admin/
+      path-style-access: true
+```
+
+- MinIO / 自建 S3 使用 `path-style-access: true`（路径风格访问）；阿里云 OSS 等云厂商保持 `false`。
+- `endpoint` 是后端服务访问 MinIO 的地址；`public-url-prefix` 是浏览器访问文件的地址，末尾需保留 `/`，并拼接桶名。
+- 需要提前创建好 Bucket；公共读文件需为 Bucket 配置匿名读取策略，私有文件通过预签名 URL 临时访问。
 
 ### 消息队列（RabbitMQ）
 

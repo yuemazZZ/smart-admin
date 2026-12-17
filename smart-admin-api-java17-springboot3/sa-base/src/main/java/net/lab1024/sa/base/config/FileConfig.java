@@ -60,6 +60,9 @@ public class FileConfig implements WebMvcConfigurer {
     @Value("${file.storage.cloud.public-url-prefix}")
     private String cloudPublicUrlPrefix;
 
+    @Value("${file.storage.cloud.path-style-access:false}")
+    private Boolean cloudPathStyleAccess;
+
     @Value("${file.storage.local.upload-path}")
     private String localUploadPath;
 
@@ -77,7 +80,7 @@ public class FileConfig implements WebMvcConfigurer {
                         StaticCredentialsProvider.create(
                                 AwsBasicCredentials.create(cloudAccessKey, cloudSecretKey)))
                 .serviceConfiguration(S3Configuration.builder()
-                        .pathStyleAccessEnabled(false)
+                        .pathStyleAccessEnabled(Boolean.TRUE.equals(cloudPathStyleAccess))
                         .chunkedEncodingEnabled(false)
                         .build())
                 .build();
@@ -97,7 +100,7 @@ public class FileConfig implements WebMvcConfigurer {
                         StaticCredentialsProvider.create(
                                 AwsBasicCredentials.create(cloudAccessKey, cloudSecretKey)))
                 .serviceConfiguration(S3Configuration.builder()
-                        .pathStyleAccessEnabled(false)
+                        .pathStyleAccessEnabled(Boolean.TRUE.equals(cloudPathStyleAccess))
                         .chunkedEncodingEnabled(false)
                         .build())
                 .build();
