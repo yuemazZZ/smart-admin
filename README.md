@@ -1,83 +1,198 @@
-### **SmartAdmin**
+# SmartAdmin
 
-**SmartAdmin** 由 **中国·洛阳** [1024创新实验室](https://www.1024lab.net/) 基于SpringBoot2/3+Sa-Token+Mybatis-Plus 和 Vue3+Ant Design Vue+Uni-App+Uni-UI，并以 <font color="#DC143C">**「高质量代码」为核心，「简洁、高效、安全」**</font>的快速开发平台。
+SmartAdmin 是由 **1024创新实验室** 开源的快速开发平台，后端基于 **Java 17 + Spring Boot 3.5 + Sa-Token + MyBatis-Plus**，管理端基于 **Vue 3 + TypeScript + Vite + Ant Design Vue**，移动端基于 **uni-app（Vue 3）**，并提供完整的 MySQL / PostgreSQL 数据库脚本。
 
-**<font color="#DC143C">国内首个满足《网络安全-三级等保》、《数据安全》</font>** 功能要求，支持登录限制、接口国产加解密、数据脱敏等一系列安全要求。
+项目以「高质量代码」为核心，内置登录鉴权、角色菜单、数据范围、三级等保安全能力、代码生成、Redis、RabbitMQ、SSE 推送、对象存储（OSS / MinIO）、多数据源、定时任务、数据变更记录等企业级基础能力。
 
-**<font color="#DC143C">支持国产数据库：【达梦、金仓、南大通用、海量数据、神州通用、OceanBase、GaussDB 高斯、阿里PolarDB、GoldenDB】等，主流数据库：【Mysql、PostgreSQL、SqlServer、Oracle】等</font>**
+---
 
-**<font color="#DC143C">前端采用TypeScript，后端采用Java17+SpringBoot3.X</font>**。
+## 项目结构
 
-同时 **<font color="#DC143C">重磅开源</font>** 开源六年来 **<font color="#DC143C">千余家企业验证过且正在使用</font>** 的代码规范: **<font color="#DC143C">《高质量代码思想》、《Vue3规范》、《Java规范》</font>** ，让大家在这浮躁的世界里感受到一股把代码写好的清流！同时又能节省大量时间，减少加班，快乐工作，保持谦逊，保持学习，**<font color="#DC143C">热爱代码，更热爱生活</font>** ！
-### **技术体系**
+```text
+smart-admin
+├── smart-admin-api-java17-springboot3   # 后端服务（Java 17 + Spring Boot 3）
+├── smart-admin-web-typescript           # 管理端前端（Vue 3 + TypeScript + Ant Design Vue）
+├── smart-app                            # 移动端（uni-app，支持 H5 / App / 小程序）
+├── 数据库SQL脚本                         # MySQL / PostgreSQL 初始化与增量脚本
+├── AGENTS.md                            # AI 协作入口与开发规范入口
+├── LICENSE
+└── README.md
+```
 
-- 前端：TypeScript + Vue3 + Vite5 + Pinia + Ant Design Vue 4.X
-- 移动端：uniapp (vue3版本) + uni-ui + （同时支持APP、小程序、H5）
-- 后端：Java17 + SpringBoot3 + Sa Token + Mybatis-plus + 主流数据库/国产数据库
-- 官方文档：[https://smartadmin.vip](https://smartadmin.vip)
-- 电脑在线预览：[https://preview.smartadmin.vip](https://preview.smartadmin.vip)
-- 移动端在线预览：[https://app.smartadmin.vip](https://app.smartadmin.vip/#/pages/login/login)
-### **理念与思想**
+各子项目说明：
 
-- 我们分享的不是徒劳无功的各种功能，而是必须有的功能，如：数据变动记录、系统说明文档、版本更新记录、意见反馈、日志、心跳、单号生成器等等。
-- 我们分享的还有经过上百家公司验证过的前端、后端、vue3等代码规范，好的规范能让我敲下的每行代码更铿锵有力！
-- **我们推崇高质量的代码，身为开发，代码即利剑，键盘上一套行云流水，宛如侠客，事了拂衣去，深藏身与名。**
-- **我们推崇团队的高度配合默契、互相帮助，从不加班，而不是一看到别人的代码就头皮发麻，留其 [996.ICU](https://baike.baidu.com/item/996.ICU) 加班。**
-- **我们主动思考，保持谦逊，保持学习，热爱代码，更热爱生活。**
-- **<font color="#DC143C">我们希望你，希望你能花费3分钟认真阅读下面的每一个点，让你感受从未有过的技术体验！</font>**
+- 后端：[smart-admin-api-java17-springboot3/README.md](./smart-admin-api-java17-springboot3/README.md)
+- 管理端：[smart-admin-web-typescript/README.md](./smart-admin-web-typescript/README.md)
+- 移动端：[smart-app/README.md](./smart-app/README.md)
+- 后端开发规范：[smart-admin-api-java17-springboot3/CODING_STANDARDS.md](./smart-admin-api-java17-springboot3/CODING_STANDARDS.md)
 
-### **功能亮点图**
+---
 
-<table>
-<tr>
-  <td><img src="https://img.smartadmin.1024lab.net/smart-admin-v3/login/login-bg.png"/></td>
-  <td><img src="https://img.smartadmin.1024lab.net/smart-admin-v3/cut/home.png"/></td>
-</tr>
-<tr>
-  <td><img src="https://img.smartadmin.1024lab.net/smart-admin-v3/login/login-fail-log.png"/></td>
-  <td><img src="https://img.smartadmin.1024lab.net/smart-admin-v3/cut/doc.png"/></td>
-</tr>
-<tr>
-  <td><img src="https://img.smartadmin.1024lab.net/smart-admin-v3/cut/code.png"/></td>
-  <td><img src="https://img.smartadmin.1024lab.net/smart-admin-v3/cut/git-diff.png"/></td>
-</tr>
-<tr>
-  <td><img src="https://img.smartadmin.1024lab.net/smart-app/app1.png"/></td>
-  <td><img src="https://img.smartadmin.1024lab.net/smart-app/app2.png"/></td>
-</tr>
-<tr>
-  <td><img src="https://img.smartadmin.1024lab.net/smart-admin-v3/cut/front.png"/></td>
-  <td><img src="https://img.smartadmin.1024lab.net/smart-admin-v3/cut/back.png"/></td>
-</tr>
-</table>
+## 技术栈
 
-### **功能亮点**
+| 端 | 技术 |
+| --- | --- |
+| 后端 | Java 17、Spring Boot 3.5.4、Sa-Token 1.44.0、MyBatis-Plus 3.5.12、Druid、dynamic-datasource、Redis / Redisson、RabbitMQ、Spring MVC SSE、Knife4j、Log4j2 |
+| 管理端 | Vue 3.4、TypeScript 5.6、Vite 5、Pinia、Vue Router、Ant Design Vue 4、Axios、vue-i18n |
+| 移动端 | uni-app（Vue 3）、uni-ui、Pinia、crypto-js、sm-crypto、dayjs |
+| 数据库 | MySQL 8+（默认）、PostgreSQL，可适配国产数据库 |
+| 文件存储 | 本地存储、S3 兼容对象存储（阿里云 OSS、MinIO 等） |
 
-- **<font color="#DC143C">安全体系</font>**：满足国家三级等保要求，如双因子登录、密码加密、密码复杂度要求、登录错误次数锁定、登录超时退出、数据脱敏等网络安全和数据安全功能
-- **<font color="#DC143C">接口加解密</font>**：支持请求参数和返回内容进行加解密操作，支持国产加密算法和其他国外加密算法
-- **表格自定义列**：支持用户自定义列，并能将用户自定义列持久化到数据库
-- **数据变更记录**：支持基于git diff插件的数据变更记录，查看数据变化更直观方便
-- **在线文档**：支持右侧帮助文档（类似阿里云控制台右侧帮助文档效果）、支持意见反馈、版本记录 等功能
-- **OA办公**：公司信息（发票、银行、员工等）、通知公告（阅读记录、次数等）
-- **日志、监控**：服务器心跳日志、登录日志、操作日志（IP、浏览器、操作系统等设备信息）
-- **系统功能**：员工、部门、角色、权限、菜单、水印、文件管理、系统参数、数据字典、单号生成 等
-- **代码生成**： 基于每个表的配置、在线预览代码、下载 等
-- **以上只是一些举例，更多灿若繁星的惊喜和细节，等待着你的发现！**：[SmartAdmin 业内独有功能亮点](https://smartadmin.vip)
+---
 
+## 主要功能
 
-### **代码亮点**
+### 系统管理
 
-- **【前端-清晰目录】：** TypeScript 版本目录结构清晰
-- **【前端-常量维护】：** vue-enum，拒绝出现魔法数字，常量枚举不可维护的现象
-- **【前端-命名】：** 业内最好的api、常量等命名和写法
-- **【前端-多环境支持】：** 独有的本地、开发、测试、预发布、生产 5个env环境配置文件
-- **【前端-layout代码】：** 业内代码最清晰的layout布局写法，小白都能看懂
-- **【前端-main.js】：** 业内可能只有我们把main.js中的router加载方式写对了
-- ----华丽前后端分割线----
-- **【后端-独有目录结构】：** 业内独有的高质量的 Java代码分包结构，适合大、中、小型项目，结构非常清晰
-- **【后端-公共配置文件】：** 业内独有的共用配置文件维护，简化共同配置
-- **【后端-返回码维护】：** 业内独创的请求返回码维护，非常值得一看
-- **【后端-四层架构】：** 四层架构（controller, service, manager, dao），为什么要有四层
-- **【后端-多环境】：** maven多环境：开发、测试、预发布、生产 环境配置
-- **【后端-系统钩子】：** smart-reload，为系统预留钩子，动态加载，在不重启程序前提下执行一些代码
-- 以上只是沧海一粟，更多的细节等待你的发现！[去查看](https://smartadmin.vip)
+- 登录 / 退出、图形验证码、邮箱验证码、双因子登录、登录失败锁定
+- 员工管理、部门管理、岗位管理
+- 角色管理、菜单管理、角色菜单权限、角色员工、角色数据范围
+- 后台用户 / 散户两类用户，按设备类型区分登录会话
+- 接口鉴权：后台接口仅后台用户可访问，`/client/**` 客户端接口后台用户与散户均可访问
+
+### 业务支撑
+
+- 数据字典、系统参数、文件管理（本地 / OSS / MinIO）
+- 操作日志、登录日志、数据变更记录、更新日志
+- 代码生成（表配置、代码预览、代码下载）
+- SmartReload 动态加载、SmartJob 定时任务、服务心跳
+- 单号生成、表格自定义列、帮助文档、意见反馈
+- 接口请求 / 响应加解密、数据脱敏、三级等保安全配置
+- Redis 缓存与工具封装、RabbitMQ 消息队列（普通 / 延迟 / 死信示例）
+- SSE 服务端推送（单机与 Redis Pub/Sub 多实例、Token 联动关闭）
+- 多数据源（dynamic-datasource，`@DS` 切换）
+
+### 示例业务
+
+- ERP：商品、类目
+- OA：企业、企业员工、银行信息、发票、通知公告
+- RabbitMQ 示例：普通消息、延迟消息、死信消息
+- SSE 示例：客户端连接、心跳、测试推送
+
+---
+
+## 快速开始
+
+### 环境要求
+
+- JDK 17
+- Maven 3.8+
+- MySQL 8.0+
+- Redis 6.0+
+- Node.js 18+
+- RabbitMQ（可选，启用消息队列时需要）
+- MinIO（可选，使用 S3 兼容对象存储时需要）
+
+### 1. 初始化数据库
+
+首次部署执行 [mysql/smart_admin_v3.sql](./数据库SQL脚本/mysql/smart_admin_v3.sql)；已有数据库按版本执行 [mysql/sql-update-log](./数据库SQL脚本/mysql/sql-update-log) 下的增量脚本。PostgreSQL 脚本位于 [postgreSQL](./数据库SQL脚本/postgreSQL)。
+
+### 2. 启动后端
+
+修改 `smart-admin-api-java17-springboot3/sa-base/src/main/resources/dev/sa-base.yaml` 中的 MySQL、Redis、RabbitMQ、文件存储等配置，然后：
+
+```bash
+cd smart-admin-api-java17-springboot3
+mvn clean install -DskipTests
+mvn -pl sa-admin spring-boot:run
+```
+
+或在 IDE 中运行 `net.lab1024.sa.admin.AdminApplication`。
+
+后端默认地址：
+
+- 接口地址：`http://127.0.0.1:1024`
+- Knife4j 文档：`http://127.0.0.1:1024/doc.html`
+- Swagger UI：`http://127.0.0.1:1024/swagger-ui/index.html`
+
+### 3. 启动管理端
+
+```bash
+cd smart-admin-web-typescript
+npm install
+npm run dev
+```
+
+默认访问 `http://127.0.0.1:8081`，通过 `.env.development` 中的 `VITE_APP_API_URL` 连接后端。
+
+### 4. 启动移动端
+
+使用 HBuilderX 导入 `smart-app`，或使用命令行：
+
+```bash
+cd smart-app
+npm install
+npm run dev:h5      # H5
+npm run dev:app     # App
+```
+
+详细配置与打包说明分别见管理端和移动端 README。
+
+---
+
+## 配置说明
+
+### 多环境配置
+
+- 后端：`dev / test / pre / prod`，配置位于 `sa-base/src/main/resources/{env}/sa-base.yaml` 与 `sa-admin/src/main/resources/{env}/application.yaml`
+- 管理端：`.env.localhost / .env.development / .env.test / .env.pre / .env.production`
+- 移动端：`.env.localhost / .env.development / .env.test / .env.pre / .env.production`
+
+### 常用环境变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `VITE_APP_API_URL` | 后端接口地址 |
+| `VITE_APP_SSE` | 是否启用 SSE，`true` / `false` |
+| `VITE_APP_SSE_CHANNEL` | SSE 频道，管理端默认 `admin`，移动端默认 `app` |
+
+### 后端配置重点
+
+- 数据源：`spring.datasource.dynamic.*`，支持多数据源
+- Redis：`spring.data.redis.*`，缓存实现 `spring.cache.type=redis`
+- RabbitMQ：`spring.rabbitmq.*`
+- 对象存储：`file.storage.mode=local|cloud`，MinIO 需设置 `path-style-access: true`
+- SSE：`smart.sse.*`（开关、超时、心跳、重连、最大连接数）
+- Sa-Token：`sa-token.*`（Token、有效期、并发登录、设备顶号范围）
+
+---
+
+## 安全与认证
+
+- 基于 **Sa-Token** 统一认证授权，`SaInterceptor + SaRouter` 完成登录、用户类型与权限校验
+- 需要登录的接口通过请求头携带：
+
+  ```http
+  Authorization: Bearer <token>
+  ```
+
+- 后台用户 `user_type=1`：可登录后台与客户端，可访问后台接口和 `/client/**`
+- 散户 `user_type=2`：只能登录客户端，只能访问 `/client/**`
+- 同账号按设备类型（`LoginDeviceEnum`）区分：同一设备类型互踢，不同设备类型可同时在线
+- 退出登录、被踢下线、被顶号、账号禁用时同步关闭对应 SSE 连接
+- 支持三级等保：登录失败锁定、密码复杂度、活跃超时、双因子登录、接口加解密、数据脱敏
+
+---
+
+## 数据库脚本
+
+| 目录 | 说明 |
+| --- | --- |
+| [mysql](./数据库SQL脚本/mysql) | MySQL 初始化脚本及增量升级脚本 |
+| [postgreSQL](./数据库SQL脚本/postgreSQL) | PostgreSQL 初始化脚本及增量升级脚本 |
+| [sql-update-log](./数据库SQL脚本/mysql/sql-update-log) | 按版本号执行的增量更新脚本 |
+
+---
+
+## 相关链接
+
+- 官网：<https://smartadmin.vip>
+- 电脑在线预览：<https://preview.smartadmin.vip>
+- 移动端在线预览：<https://app.smartadmin.vip>
+- 后端说明：[smart-admin-api-java17-springboot3/README.md](./smart-admin-api-java17-springboot3/README.md)
+- 管理端说明：[smart-admin-web-typescript/README.md](./smart-admin-web-typescript/README.md)
+- 移动端说明：[smart-app/README.md](./smart-app/README.md)
+
+## 许可证
+
+本项目遵循根目录 [LICENSE](./LICENSE) 中的开源协议。
