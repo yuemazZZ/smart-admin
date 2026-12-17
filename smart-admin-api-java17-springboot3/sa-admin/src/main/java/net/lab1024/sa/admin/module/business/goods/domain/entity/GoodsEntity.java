@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
 @TableName("t_goods")
 public class GoodsEntity {
 
-    @TableId(type = IdType.AUTO)
+    @TableId(type = IdType.ASSIGN_ID)
     private Long goodsId;
 
     /**

@@ -26,7 +26,7 @@ import java.time.LocalDateTime;
 @Builder
 public class NoticeTypeEntity {
 
-    @TableId(type = IdType.AUTO)
+    @TableId(type = IdType.ASSIGN_ID)
     private Long noticeTypeId;
 
     /**

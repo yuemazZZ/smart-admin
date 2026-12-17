@@ -24,7 +24,7 @@ public class BankEntity {
     /**
      * 银行信息ID
      */
-    @TableId(type = IdType.AUTO)
+    @TableId(type = IdType.ASSIGN_ID)
     @DataTracerFieldLabel("银行信息ID")
     private Long bankId;
 

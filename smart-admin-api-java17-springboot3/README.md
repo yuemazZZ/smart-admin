@@ -519,6 +519,16 @@ mvn -pl sa-admin spring-boot:run
 - 模板位于 `sa-base/src/main/resources/code-generator-template`，包含 Java（controller / service / manager / dao / entity / form / vo / mapper / 菜单 SQL）与 JS / TS 前端代码模板；
 - 生成前可配置字段、查询条件、新增 / 更新字段等表配置。
 
+### 主键生成策略（业务表使用雪花 ID）
+
+- **系统表与支撑表**：实体显式使用 `@TableId(type = IdType.AUTO)`，继续依赖数据库自增主键。
+- **业务表**（`sa-admin` 下 `module/business` 的类目、商品、OA、通知公告等）：实体使用 `@TableId(type = IdType.ASSIGN_ID)`，由 MyBatis-Plus 雪花算法在应用端生成主键。
+- **全局默认策略**：`DataSourceConfig` 中已将 `GlobalConfig.DbConfig.idType` 设置为 `IdType.ASSIGN_ID`。新建业务表时，主键定义为 `bigint` 且**不要设置 `AUTO_INCREMENT` / `IDENTITY`**，代码生成器会生成 `@TableId`（按全局策略使用雪花 ID）。
+- **数据库脚本**：
+  - 新建库直接执行 `smart_admin_v3.sql`（MySQL / PostgreSQL），业务表主键已调整为 `bigint` 且无自增；
+  - 已有库升级执行 `sql-update-log/v3.31.0.sql`，将业务表主键及关联字段改为 `bigint` 并移除自增。
+- **前端兼容**：`LongJsonSerializer` 会将超出 JS 安全整数范围的 `Long` 自动序列化为字符串，前端需按字符串处理雪花 ID，禁止 `parseInt` / 转 `Number`。
+
 ### 降低重复代码的注解
 
 - 防重复提交：在 Controller 方法上加 `@RepeatSubmit(intervalMilliSecond = 3000)`；

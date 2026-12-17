@@ -6,6 +6,7 @@ import com.alibaba.druid.pool.DruidDataSource;
 import com.alibaba.druid.support.jakarta.StatViewServlet;
 import com.alibaba.druid.support.jakarta.WebStatFilter;
 import com.alibaba.druid.support.spring.stat.DruidStatInterceptor;
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.core.config.GlobalConfig;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
@@ -146,8 +147,15 @@ public class DataSourceConfig {
             pluginsList.add(dataScopePlugin);
         }
         factoryBean.setPlugins(pluginsList.toArray(new Interceptor[0]));
+        // 全局主键策略：雪花算法（业务表实体显式使用 ASSIGN_ID，系统表实体仍显式保持 IdType.AUTO）
+        GlobalConfig.DbConfig dbConfig = new GlobalConfig.DbConfig();
+        dbConfig.setIdType(IdType.ASSIGN_ID);
         // 添加字段自动填充处理
-        factoryBean.setGlobalConfig(new GlobalConfig().setBanner(false).setMetaObjectHandler(new MybatisPlusFillHandler()));
+        GlobalConfig globalConfig = new GlobalConfig()
+                .setBanner(false)
+                .setMetaObjectHandler(new MybatisPlusFillHandler());
+        globalConfig.setDbConfig(dbConfig);
+        factoryBean.setGlobalConfig(globalConfig);
 
         return factoryBean.getObject();
     }

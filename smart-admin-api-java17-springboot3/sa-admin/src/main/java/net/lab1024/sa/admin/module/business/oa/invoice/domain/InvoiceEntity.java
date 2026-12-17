@@ -24,7 +24,7 @@ public class InvoiceEntity {
     /**
      * 发票信息ID
      */
-    @TableId(type = IdType.AUTO)
+    @TableId(type = IdType.ASSIGN_ID)
     private Long invoiceId;
 
     /**
