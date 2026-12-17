@@ -15,11 +15,14 @@ import net.lab1024.sa.admin.module.system.login.service.LoginService;
 import net.lab1024.sa.base.common.annoation.NoNeedLogin;
 import net.lab1024.sa.base.common.enumeration.UserTypeEnum;
 import net.lab1024.sa.base.common.util.SmartRequestUtil;
+import net.lab1024.sa.base.config.SseProperties;
 import net.lab1024.sa.base.config.SwaggerConfig;
+import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.config.annotation.AsyncSupportConfigurer;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -40,6 +43,12 @@ public class MvcConfig implements WebMvcConfigurer {
 
     @Resource
     private LoginService loginService;
+
+    @Resource(name = "applicationTaskExecutor")
+    private AsyncTaskExecutor applicationTaskExecutor;
+
+    @Resource
+    private SseProperties sseProperties;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -114,6 +123,17 @@ public class MvcConfig implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("doc.html").addResourceLocations("classpath:/META-INF/resources/");
         registry.addResourceHandler("/webjars/**").addResourceLocations("classpath:/META-INF/resources/webjars/");
+    }
+
+    /**
+     * Spring MVC 异步支持：SSE / 异步请求使用 Spring Boot 自动配置的线程池
+     */
+    @Override
+    public void configureAsyncSupport(AsyncSupportConfigurer configurer) {
+        configurer.setTaskExecutor(applicationTaskExecutor);
+        if (sseProperties.getTimeout() != null) {
+            configurer.setDefaultTimeout(sseProperties.getTimeout().toMillis());
+        }
     }
 
 }

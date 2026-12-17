@@ -345,6 +345,7 @@ Controller  →  Service  →  Manager  →  Dao (Mapper)
 | `CacheService` | `support/cache` | 缓存管理：`cacheNames()`、`cacheKey(cacheName)`、`removeCache(cacheName)`；实现有 `RedisCacheServiceImpl`、`CaffeineCacheServiceImpl` |
 | `RedisService` | `support/redis` | Redis 操作封装：字符串（`get` / `set` / `setIfAbsent` / `increment` / `decrement`）、对象（`set` / `getObject`）、Key（`expire` / `getExpire` / `hasKey` / `delete` / `deleteByPattern`）、Hash（`hSet` / `hGet` / `hGetAll` / `hDelete`）、List / Set / ZSet 常用操作、简易锁（`getLock` / `unLock`）及 `generateRedisKey` |
 | `RedissonService` | `support/redis` | Redisson 分布式对象操作封装 |
+| `SseConnectionManager` | `support/sse` | SSE 连接管理：`connect`、`sendToUser`、`sendToChannel`、`broadcast`、心跳保活与连接清理 |
 | `ApiEncryptService` | `support/apiencrypt` | `encrypt` / `decrypt`；实现：`ApiEncryptServiceAesImpl`（AES）、`ApiEncryptServiceSmImpl`（国密 SM4） |
 | `CaptchaService` | `support/captcha` | 图形验证码生成与校验 |
 | `ConfigService` | `support/config` | 系统参数：`getConfig`、`getConfigValue`、`updateValueByKey`、`queryConfigPage` |
@@ -450,6 +451,7 @@ Controller  →  Service  →  Manager  →  Dao (Mapper)
 | `heart-beat.interval-seconds` | 300（dev）/ 60（prod） | 心跳间隔 |
 | `reload.interval-seconds` | 300（dev）/ 60（prod） | SmartReload 间隔 |
 | `smart.job.*` | 启用 | 定时任务初始化延迟、线程池、数据库刷新间隔 |
+| `smart.sse.*` | `enabled: true`、`timeout: 30m` | SSE 开关、连接超时、心跳间隔、重连间隔、最大连接数 |
 | `sa-token.*` | 见上 | Token 名称、前缀、有效期、并发登录等 |
 
 > 生产部署前请务必修改数据库、Redis、邮件、文件存储凭证，收紧跨域配置，并关闭不必要的接口文档 / 监控入口。
@@ -615,6 +617,47 @@ POST /mqDemo/sendDelay?content=fail
 - `StringRedisTemplate` 由 Spring Boot 自动配置，`RedisService` 将其用于验证码、登录验证码等纯字符串操作；对象、Hash、List、Set、ZSet 操作使用 `RedisTemplate`。
 - `RedisService.getObject` 兼容历史 FastJSON 字符串缓存；`deleteByPattern` 使用 `SCAN` 而不是阻塞的 `KEYS`。
 - `CustomRedisCacheManager` 支持 `cacheName#ttl` 形式（如 `user#10m`、`appConfig#-1`），默认 TTL 为 7 天；缓存 key 前缀为 `cache:<cacheName>:`。
+
+### SSE 推送
+
+项目基于 Spring MVC `SseEmitter` 提供 SSE 长连接推送，配置在 `sa-base.yaml` 的 `smart.sse` 下：
+
+```yaml
+smart:
+  sse:
+    enabled: true
+    timeout: 30m                 # 0 表示不超时
+    heartbeat-interval: 30s      # 心跳间隔
+    retry-interval: 3000         # 浏览器重连间隔（毫秒）
+    max-connections: 1000        # 最大连接数
+```
+
+- 连接接口：`GET /client/sse/connect?channel=default&clientId=xxx`
+  - 需登录，后台用户和散户均可连接；
+  - 同频道同 `clientId` 重连会替换旧连接；
+  - 建立连接后服务端推送 `connected` 事件，之后按心跳间隔发送注释行保活。
+- 断开连接：`GET /client/sse/disconnect?clientId=xxx&channel=default`（只能断开当前用户自己的连接）
+- 推送服务：注入 `SseConnectionManager`
+  ```java
+  // 单实例推送：推送给指定用户的所有连接
+  sseConnectionManager.sendToUser(userId, "notice", data);
+  // 推送给指定频道
+  sseConnectionManager.sendToChannel("default", "message", data);
+  // 广播所有连接
+  sseConnectionManager.broadcast("message", data);
+
+  // 多实例部署推荐：通过 Redis Pub/Sub 广播，各实例只推送本机连接
+  sseConnectionManager.publishToUser(userId, "notice", data);
+  sseConnectionManager.publishToChannel("default", "message", data);
+  sseConnectionManager.publishAll("message", data);
+  ```
+- 演示接口（后台用户）：
+  - `GET /support/sse/stats`：查询当前连接数
+  - `POST /support/sse/send?userId=&channel=&event=message&content=xxx`：测试推送（走 Redis Pub/Sub，多实例可用）
+- 多实例说明：项目监听 Redis 主题 `smart:sse`，`publish*` 方法会被所有实例订阅，只有持有目标连接的实例实际推送；Redis 广播异常时降级为当前实例推送。
+- SSE 超时/断连产生的 `AsyncRequestTimeoutException` 已在全局异常处理中忽略，避免产生无意义的错误日志。
+- 前端提示：浏览器原生 `EventSource` 不能自定义 `Authorization` 请求头，若使用当前 Header Token 认证方式，请使用 `fetch` 读取流式响应并携带 `Authorization: Bearer <token>`；或开启 `sa-token.is-read-cookie` 后通过同源 Cookie 认证。
+- 部署提示：Nginx 代理 SSE 时需关闭缓冲，例如 `proxy_buffering off;`、`proxy_read_timeout 3600s;`；接口已设置 `X-Accel-Buffering: no`。
 
 ---
 

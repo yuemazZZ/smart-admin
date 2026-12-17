@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -40,6 +41,15 @@ public class GlobalExceptionHandler {
 
     @Resource
     private SystemEnvironment systemEnvironment;
+
+    /**
+     * SSE / 异步请求超时属于正常现象，不记录错误也不写响应
+     */
+    @ResponseBody
+    @ExceptionHandler(AsyncRequestTimeoutException.class)
+    public void asyncRequestTimeoutExceptionHandler(AsyncRequestTimeoutException e) {
+        // 连接已超时关闭，无需处理
+    }
 
     /**
      * json 格式错误 缺少请求体

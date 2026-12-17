@@ -254,3 +254,14 @@ smart:
     db-refresh-enabled: true
     # 数据库配置检测-执行间隔 默认120秒 可选
     db-refresh-interval: 60
+  # SSE 配置
+  sse:
+    enabled: true
+    # 连接超时时间，0 表示不超时
+    timeout: 30m
+    # 心跳间隔
+    heartbeat-interval: 30s
+    # 浏览器 EventSource 断线重连间隔（毫秒）
+    retry-interval: 3000
+    # 最大连接数
+    max-connections: 1000
