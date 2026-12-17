@@ -534,6 +534,47 @@ public void onMessage(MyMessage message) {
 - 消息转换器只信任 `net.lab1024.sa` 包，新增消息实体请放在该包下。
 - 生产环境请修改 `spring.rabbitmq` 的地址与账号密码，并按需调整 `listener.simple.*` 并发及重试参数。
 
+#### 业务示例：普通消息、延迟消息、死信消息
+
+`sa-admin` 的 `module/business/mqdemo` 下提供了完整示例：
+
+| 类 | 说明 |
+| --- | --- |
+| `MqDemoConst` | 示例交换机、队列、路由键、延迟时间常量 |
+| `MqDemoRabbitConfig` | 声明普通队列、延迟队列、延迟处理队列、死信交换机与死信队列 |
+| `MqDemoMessage` | 消息体（`messageId`、`content`、`createTime`） |
+| `MqDemoProducer` | 普通消息与延迟消息发送 |
+| `MqDemoNormalConsumer` | 普通消息消费者 |
+| `MqDemoDelayConsumer` | 延迟消息到期后的消费者 |
+| `MqDemoDeadLetterConsumer` | 死信消费者，处理消息“死后”的逻辑 |
+| `MqDemoController` | 测试接口 |
+
+消息流转：
+
+```text
+普通消息：
+  producer -> normal.exchange -> normal.queue -> normalConsumer
+  消费失败重试耗尽 -> dlx -> dlq -> deadLetterConsumer
+
+延迟消息：
+  producer -> delay.exchange -> delay.queue（TTL 10 秒，不消费）
+  到期死信 -> delay.process.exchange -> delay.process.queue -> delayConsumer
+  消费失败重试耗尽 -> dlx -> dlq -> deadLetterConsumer
+```
+
+测试接口（需登录后调用）：
+
+```text
+POST /mqDemo/sendNormal?content=hello
+POST /mqDemo/sendDelay?content=hello
+
+# content 中包含 fail 时模拟消费失败，重试 3 次后进入死信队列
+POST /mqDemo/sendNormal?content=fail
+POST /mqDemo/sendDelay?content=fail
+```
+
+死信消费者 `MqDemoDeadLetterConsumer` 会读取 AMQP 的 `x-death` 头，记录原始交换机、原始路由键、死信原因、重试次数、死信时间和消息内容；实际项目可在 `handleDeadLetter` 中扩展落库、告警、人工重投或归档。
+
 ### Redis 配置与工具
 
 - `RedisConfig` 注册 `RedisTemplate<String, Object>`：key / hashKey 使用 `StringRedisSerializer`（避免 key 带引号），value / hashValue 使用 Jackson JSON 序列化并支持 `LocalDateTime` 等类型。
