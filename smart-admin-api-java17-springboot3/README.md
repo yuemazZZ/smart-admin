@@ -2,7 +2,7 @@
 
 SmartAdmin 后端服务，是 [SmartAdmin](https://smartadmin.vip) 快速开发平台的服务端实现。项目基于 **Java 17 + Spring Boot 3.5 + Sa-Token + MyBatis-Plus**，采用 `sa-base`（公共能力）+ `sa-admin`（管理端业务）双模块结构，内置登录鉴权、权限菜单、数据范围、三级等保安全能力、代码生成、定时任务、文件存储、数据变更记录等企业级基础设施，可直接作为中后台项目的后端脚手架。
 
-> 同仓库还提供 Java 8 + Spring Boot 2 版本，以及 Vue3（JavaScript / TypeScript）管理端和 Uni-App 移动端。
+> 同仓库还提供 Vue3（TypeScript）管理端和 Uni-App 移动端。
 
 ---
 
@@ -717,7 +717,7 @@ mvn -pl sa-admin spring-boot:run
 - 健康检查：`http://127.0.0.1:1024/actuator/health`
 - Druid 监控（非生产环境）：`http://127.0.0.1:1024/druid/`
 
-前端项目（`smart-admin-web-typescript` / `smart-admin-web-javascript`）默认通过代理访问上述后端地址；初始账号信息可在数据库 `t_employee` 表中查看。
+前端项目（`smart-admin-web-typescript`）及移动端（`smart-app`）默认访问上述后端地址；初始账号信息可在数据库 `t_employee` 表中查看。
 
 ---
 
