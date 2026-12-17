@@ -103,10 +103,19 @@ public class SwaggerConfig {
         return GroupedOpenApi.builder()
                 .group("业务接口")
                 .pathsToMatch("/**")
-                .pathsToExclude(SwaggerTagConst.Support.URL_PREFIX + "/**")
+                .pathsToExclude(SwaggerTagConst.Support.URL_PREFIX + "/**", "/client/**")
                 .addOperationCustomizer(new SmartOperationCustomizer())
                 .build();
 
+    }
+
+    @Bean
+    public GroupedOpenApi clientApi() {
+        return GroupedOpenApi.builder()
+                .group("客户端接口")
+                .pathsToMatch("/client/**")
+                .addOperationCustomizer(new SmartOperationCustomizer())
+                .build();
     }
 
     @Bean

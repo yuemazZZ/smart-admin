@@ -28,6 +28,11 @@ public class EmployeeEntity {
      */
     private String employeeUid;
 
+    /**
+     * 用户类型: 1 后台用户 2 散户
+     */
+    private Integer userType;
+
 
     /**
      * 登录账号

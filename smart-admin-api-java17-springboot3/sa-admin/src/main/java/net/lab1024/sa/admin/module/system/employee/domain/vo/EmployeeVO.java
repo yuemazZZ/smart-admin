@@ -23,6 +23,9 @@ public class EmployeeVO {
     @Schema(description = "主键id")
     private Long employeeId;
 
+    @Schema(description = "用户类型: 1 后台用户 2 散户")
+    private Integer userType;
+
     @Schema(description = "登录账号")
     private String loginName;
 

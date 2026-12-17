@@ -82,6 +82,9 @@ public class EmployeeService {
      */
     public ResponseDTO<PageResult<EmployeeVO>> queryEmployee(EmployeeQueryForm employeeQueryForm) {
         employeeQueryForm.setDeletedFlag(false);
+        if (employeeQueryForm.getUserType() == null) {
+            employeeQueryForm.setUserType(UserTypeEnum.ADMIN_EMPLOYEE.getValue());
+        }
         Page pageParam = SmartPageUtil.convert2PageQuery(employeeQueryForm);
 
         List<Long> departmentIdList = new ArrayList<>();
@@ -138,6 +141,7 @@ public class EmployeeService {
         }
 
         EmployeeEntity entity = SmartBeanUtil.copy(employeeAddForm, EmployeeEntity.class);
+        entity.setUserType(UserTypeEnum.ADMIN_EMPLOYEE.getValue());
         // 员工uid
         String employeeUid = cn.hutool.core.lang.UUID.randomUUID(true).toString(true);
         entity.setEmployeeUid(employeeUid);

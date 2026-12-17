@@ -30,6 +30,9 @@ public class EmployeeQueryForm extends PageParam {
     @Schema(description = "是否禁用")
     private Boolean disabledFlag;
 
+    @Schema(description = "用户类型: 1 后台用户 2 散户，不传默认查询后台用户")
+    private Integer userType;
+
     @Schema(description = "员工id集合")
     @Size(max = 99, message = "最多查询99个员工")
     private List<Long> employeeIdList;

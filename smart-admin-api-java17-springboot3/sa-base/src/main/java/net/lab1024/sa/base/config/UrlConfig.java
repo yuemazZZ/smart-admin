@@ -108,6 +108,10 @@ public class UrlConfig {
             methodComment = apiOperation.summary();
         }
         for (String url : urlSet) {
+            // 客户端接口不纳入后台菜单权限管理
+            if (url.startsWith("/client/")) {
+                continue;
+            }
             RequestUrlVO requestUrlVO = new RequestUrlVO();
             requestUrlVO.setUrl(url);
             requestUrlVO.setName(name);

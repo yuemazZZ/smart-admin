@@ -12,9 +12,14 @@ package net.lab1024.sa.base.common.enumeration;
 public enum UserTypeEnum implements BaseEnum {
 
     /**
-     * 管理端 员工用户
+     * 后台用户
      */
-    ADMIN_EMPLOYEE(1, "员工");
+    ADMIN_EMPLOYEE(1, "后台用户"),
+
+    /**
+     * 散户用户
+     */
+    CLIENT(2, "散户");
 
     private Integer type;
 

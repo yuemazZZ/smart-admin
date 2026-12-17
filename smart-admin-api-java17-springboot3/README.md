@@ -254,7 +254,7 @@ Controller  →  Service  →  Manager  →  Dao (Mapper)
 | `DataTypeEnum` | 返回数据类型：`NORMAL(1, 普通数据)`、`ENCRYPT(10, 加密数据)` |
 | `GenderEnum` | 性别：`UNKNOWN(0)`、`MAN(1)`、`WOMAN(2)` |
 | `SystemEnvironmentEnum` | 运行环境：`DEV`、`TEST`、`PRE`、`PROD` |
-| `UserTypeEnum` | 用户类型：`ADMIN_EMPLOYEE(1, 员工)` |
+| `UserTypeEnum` | 用户类型：`ADMIN_EMPLOYEE(1, 后台用户)`、`CLIENT(2, 散户)` |
 | `LoginDeviceEnum` | 登录设备：`PC(1)`、`ANDROID(2)`、`APPLE(3)`、`H5(4)`、`WEIXIN_MP(5)` |
 
 #### 业务支撑枚举（`sa-base/.../module/support`）
@@ -379,13 +379,23 @@ Controller  →  Service  →  Manager  →  Dao (Mapper)
   ```
 
 - 默认配置：`token-name: Authorization`、`token-prefix: Bearer`、有效期 30 天、自动续签、同账号不允许同时在线（`is-concurrent: false`）。
-- `AdminInterceptor` 统一拦截所有请求（Swagger 路径除外）：
+- `AdminInterceptor` 拦截后台接口（Swagger 路径与 `/client/**` 除外）：
   1. 根据 Token 获取登录员工信息，并更新活跃时间；
   2. 校验登录状态（`@NoNeedLogin` 放行）；
-  3. 校验权限（超级管理员跳过）；
+  3. 校验用户类型必须为后台用户，并校验权限（超级管理员跳过）；
   4. 将当前用户写入 `SmartRequestUtil` 上下文，请求结束后清理。
+- `ClientInterceptor` 拦截 `/client/**` 客户端接口：校验登录状态，后台用户和散户均可访问，不校验后台菜单权限。
 - 登录态、权限、异常分别映射为 `UserErrorCode` 中的错误码（如 `LOGIN_STATE_INVALID`、`NO_PERMISSION`、`LOGIN_ACTIVE_TIMEOUT`）。
 - `LoginService` 实现 `StpInterface`，从角色 / 菜单加载权限列表；登录过程支持验证码、密码加密传输、邮箱验证码 / 双因子登录、登录日志记录。
+
+### 用户类型与接口访问范围
+
+- `t_employee.user_type` 区分用户身份：`1` 后台用户、`2` 散户，默认值为 `1`。
+- 后台接口（非 `/client/**`）仅后台用户可访问；散户访问返回无权限。
+- `/client/**` 为客户端接口：后台用户和散户均可访问。
+- `POST /login` 仅允许后台用户登录；`POST /client/login` 允许后台用户和散户登录。
+- 登录身份由数据库 `user_type` 决定，Sa-Token 的 `loginId` 格式为 `userType:employeeId`；后台用户同一个 Token 可同时调用后台接口与客户端接口。
+- 散户不加载后台角色、菜单和接口权限；后台员工管理列表默认只查询 `user_type = 1` 的用户。
 
 ### 三级等保与安全能力
 

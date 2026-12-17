@@ -17,6 +17,7 @@ import net.lab1024.sa.base.common.domain.ResponseDTO;
 import net.lab1024.sa.base.common.domain.UserPermission;
 import net.lab1024.sa.base.common.enumeration.UserTypeEnum;
 import net.lab1024.sa.base.common.util.SmartBeanUtil;
+import net.lab1024.sa.base.common.util.SmartEnumUtil;
 import net.lab1024.sa.base.module.support.file.service.IFileStorageService;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -84,11 +85,19 @@ public class LoginManager {
     public RequestEmployee loadLoginInfo(EmployeeEntity employeeEntity) {
         // 基础信息
         RequestEmployee requestEmployee = SmartBeanUtil.copy(employeeEntity, RequestEmployee.class);
-        requestEmployee.setUserType(UserTypeEnum.ADMIN_EMPLOYEE);
+        UserTypeEnum userType = SmartEnumUtil.getEnumByValue(employeeEntity.getUserType(), UserTypeEnum.class);
+        if (userType == null) {
+            userType = UserTypeEnum.ADMIN_EMPLOYEE;
+        }
+        requestEmployee.setUserType(userType);
 
-        // 部门信息
-        DepartmentVO department = departmentService.getDepartmentById(employeeEntity.getDepartmentId());
-        requestEmployee.setDepartmentName(null == department ? StringConst.EMPTY : department.getDepartmentName());
+        // 后台用户加载部门信息，散户没有后台部门
+        if (UserTypeEnum.ADMIN_EMPLOYEE == userType) {
+            DepartmentVO department = departmentService.getDepartmentById(employeeEntity.getDepartmentId());
+            requestEmployee.setDepartmentName(null == department ? StringConst.EMPTY : department.getDepartmentName());
+        } else {
+            requestEmployee.setDepartmentName(StringConst.EMPTY);
+        }
 
         // 头像信息
         String avatar = employeeEntity.getAvatar();
@@ -123,13 +132,16 @@ public class LoginManager {
         userPermission.setPermissionList(new ArrayList<>());
         userPermission.setRoleList(new ArrayList<>());
 
+        EmployeeEntity employeeEntity = employeeService.getById(employeeId);
+        if (employeeEntity == null || !UserTypeEnum.ADMIN_EMPLOYEE.equals(SmartEnumUtil.getEnumByValue(employeeEntity.getUserType(), UserTypeEnum.class))) {
+            return userPermission;
+        }
+
         // 角色列表
         List<RoleVO> roleList = roleEmployeeService.getRoleIdList(employeeId);
         userPermission.getRoleList().addAll(roleList.stream().map(RoleVO::getRoleCode).collect(Collectors.toSet()));
 
         // 前端菜单和功能点清单
-        EmployeeEntity employeeEntity = employeeService.getById(employeeId);
-
         List<MenuVO> menuAndPointsList = roleMenuService.getMenuList(roleList.stream().map(RoleVO::getRoleId).collect(Collectors.toList()), employeeEntity.getAdministratorFlag());
 
         // 权限列表

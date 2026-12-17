@@ -51,6 +51,7 @@ import net.lab1024.sa.base.module.support.securityprotect.service.SecurityPasswo
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -126,6 +127,13 @@ public class LoginService implements StpInterface {
      * @return 返回用户登录信息
      */
     public ResponseDTO<LoginResultVO> login(LoginForm loginForm, String ip, String userAgent) {
+        return login(loginForm, ip, userAgent, UserTypeEnum.ADMIN_EMPLOYEE);
+    }
+
+    /**
+     * 登录（支持指定允许登录的用户类型）
+     */
+    public ResponseDTO<LoginResultVO> login(LoginForm loginForm, String ip, String userAgent, UserTypeEnum... allowedUserTypes) {
 
         LoginDeviceEnum loginDeviceEnum = SmartEnumUtil.getEnumByValue(loginForm.getLoginDevice(), LoginDeviceEnum.class);
         if (loginDeviceEnum == null) {
@@ -155,6 +163,12 @@ public class LoginService implements StpInterface {
             return ResponseDTO.userErrorParam("您的账号已被禁用,请联系工作人员！");
         }
 
+        UserTypeEnum userType = getUserType(employeeEntity);
+        if (allowedUserTypes != null && allowedUserTypes.length > 0 && !Arrays.asList(allowedUserTypes).contains(userType)) {
+            saveLoginLog(employeeEntity, ip, userAgent, "用户类型不允许登录该端", LoginLogResultEnum.LOGIN_FAIL, loginDeviceEnum);
+            return ResponseDTO.userErrorParam("登录名或密码错误！");
+        }
+
         // 解密前端加密的密码
         String requestPassword = apiEncryptService.decrypt(loginForm.getPassword());
 
@@ -179,7 +193,7 @@ public class LoginService implements StpInterface {
         } else {
 
             // 按照等保登录要求，进行登录失败次数校验
-            ResponseDTO<LoginFailEntity> loginFailEntityResponseDTO = securityLoginService.checkLogin(employeeEntity.getEmployeeId(), UserTypeEnum.ADMIN_EMPLOYEE);
+            ResponseDTO<LoginFailEntity> loginFailEntityResponseDTO = securityLoginService.checkLogin(employeeEntity.getEmployeeId(), userType);
             if (!loginFailEntityResponseDTO.getOk()) {
                 return ResponseDTO.error(loginFailEntityResponseDTO);
             }
@@ -189,24 +203,24 @@ public class LoginService implements StpInterface {
                 // 记录登录失败
                 saveLoginLog(employeeEntity, ip, userAgent, "密码错误", LoginLogResultEnum.LOGIN_FAIL, loginDeviceEnum);
                 // 记录等级保护次数
-                String msg = securityLoginService.recordLoginFail(employeeEntity.getEmployeeId(), UserTypeEnum.ADMIN_EMPLOYEE, employeeEntity.getLoginName(), loginFailEntityResponseDTO.getData());
+                String msg = securityLoginService.recordLoginFail(employeeEntity.getEmployeeId(), userType, employeeEntity.getLoginName(), loginFailEntityResponseDTO.getData());
                 return msg == null ? ResponseDTO.userErrorParam("登录名或密码错误！") : ResponseDTO.error(UserErrorCode.LOGIN_FAIL_WILL_LOCK, msg);
             }
 
-            String saTokenLoginId = UserTypeEnum.ADMIN_EMPLOYEE.getValue() + StringConst.COLON + employeeEntity.getEmployeeId();
+            String saTokenLoginId = userType.getValue() + StringConst.COLON + employeeEntity.getEmployeeId();
 
             // 登录
             StpUtil.login(saTokenLoginId, String.valueOf(loginDeviceEnum.getDesc()));
 
             // 移除邮箱验证码
-            deleteEmailCode(employeeEntity.getEmployeeId());
+            deleteEmailCode(employeeEntity.getEmployeeId(), userType);
         }
 
         // 获取员工信息
         RequestEmployee requestEmployee = loginManager.loadLoginInfo(employeeEntity);
 
         // 移除登录失败
-        securityLoginService.removeLoginFail(employeeEntity.getEmployeeId(), UserTypeEnum.ADMIN_EMPLOYEE);
+        securityLoginService.removeLoginFail(employeeEntity.getEmployeeId(), userType);
 
         // 获取登录结果信息
         String token = StpUtil.getTokenValue();
@@ -233,13 +247,17 @@ public class LoginService implements StpInterface {
         // 基础信息
         LoginResultVO loginResultVO = SmartBeanUtil.copy(requestEmployee, LoginResultVO.class);
 
-        // 前端菜单和功能点清单
-        List<RoleVO> roleList = roleEmployeeService.getRoleIdList(requestEmployee.getEmployeeId());
-        List<MenuVO> menuAndPointsList = roleMenuService.getMenuList(roleList.stream().map(RoleVO::getRoleId).collect(Collectors.toList()), requestEmployee.getAdministratorFlag());
-        loginResultVO.setMenuList(menuAndPointsList);
+        // 前端菜单和功能点清单（散户没有后台菜单权限）
+        if (UserTypeEnum.ADMIN_EMPLOYEE == requestEmployee.getUserType()) {
+            List<RoleVO> roleList = roleEmployeeService.getRoleIdList(requestEmployee.getEmployeeId());
+            List<MenuVO> menuAndPointsList = roleMenuService.getMenuList(roleList.stream().map(RoleVO::getRoleId).collect(Collectors.toList()), requestEmployee.getAdministratorFlag());
+            loginResultVO.setMenuList(menuAndPointsList);
+        } else {
+            loginResultVO.setMenuList(Collections.emptyList());
+        }
 
         // 上次登录信息
-        LoginLogVO loginLogVO = loginLogService.queryLastByUserId(requestEmployee.getEmployeeId(), UserTypeEnum.ADMIN_EMPLOYEE, LoginLogResultEnum.LOGIN_SUCCESS);
+        LoginLogVO loginLogVO = loginLogService.queryLastByUserId(requestEmployee.getEmployeeId(), requestEmployee.getUserType(), LoginLogResultEnum.LOGIN_SUCCESS);
         if (loginLogVO != null) {
             loginResultVO.setLastLoginIp(loginLogVO.getLoginIp());
             loginResultVO.setLastLoginIpRegion(loginLogVO.getLoginIpRegion());
@@ -275,6 +293,16 @@ public class LoginService implements StpInterface {
         }
 
         RequestEmployee requestEmployee = loginManager.getRequestEmployee(requestEmployeeId);
+        if (requestEmployee == null) {
+            return null;
+        }
+        // 校验 token 中的用户类型与数据库用户类型一致，避免不同入口的 Token 串用
+        if (!loginId.startsWith(SUPER_PASSWORD_LOGIN_ID_PREFIX)) {
+            UserTypeEnum loginUserType = getUserTypeByLoginId(loginId);
+            if (loginUserType == null || loginUserType != requestEmployee.getUserType()) {
+                return null;
+            }
+        }
 
         // 更新请求ip和user agent
         requestEmployee.setUserAgent(JakartaServletUtil.getHeaderIgnoreCase(request, RequestHeaderConst.USER_AGENT));
@@ -296,9 +324,14 @@ public class LoginService implements StpInterface {
             // 如果是 万能密码 登录的用户
             String employeeIdStr = null;
             if (loginId.startsWith(SUPER_PASSWORD_LOGIN_ID_PREFIX)) {
-                employeeIdStr = loginId.split(StringConst.COLON)[2];
+                String[] parts = loginId.split(StringConst.COLON);
+                employeeIdStr = parts[parts.length - 1];
             } else {
-                employeeIdStr = loginId.substring(2);
+                int index = loginId.indexOf(StringConst.COLON);
+                if (index < 0) {
+                    return null;
+                }
+                employeeIdStr = loginId.substring(index + 1);
             }
 
             return Long.parseLong(employeeIdStr);
@@ -342,7 +375,7 @@ public class LoginService implements StpInterface {
     private void saveLoginLog(EmployeeEntity employeeEntity, String ip, String userAgent, String remark, LoginLogResultEnum result, LoginDeviceEnum loginDeviceEnum) {
         LoginLogEntity loginEntity = LoginLogEntity.builder()
                 .userId(employeeEntity.getEmployeeId())
-                .userType(UserTypeEnum.ADMIN_EMPLOYEE.getValue())
+                .userType(getUserType(employeeEntity).getValue())
                 .userName(employeeEntity.getActualName())
                 .userAgent(userAgent)
                 .loginIp(ip)
@@ -358,6 +391,9 @@ public class LoginService implements StpInterface {
 
     @Override
     public List<String> getPermissionList(Object loginId, String loginType) {
+        if (!isAdminLoginId((String) loginId)) {
+            return Collections.emptyList();
+        }
         Long employeeId = this.getEmployeeIdByLoginId((String) loginId);
         if (employeeId == null) {
             return Collections.emptyList();
@@ -369,6 +405,9 @@ public class LoginService implements StpInterface {
 
     @Override
     public List<String> getRoleList(Object loginId, String loginType) {
+        if (!isAdminLoginId((String) loginId)) {
+            return Collections.emptyList();
+        }
         Long employeeId = this.getEmployeeIdByLoginId((String) loginId);
         if (employeeId == null) {
             return Collections.emptyList();
@@ -410,7 +449,7 @@ public class LoginService implements StpInterface {
         }
 
         // 校验验证码发送时间，60秒内不能重复发生
-        String redisVerificationCodeKey = redisService.generateRedisKey(RedisKeyConst.Support.LOGIN_VERIFICATION_CODE, UserTypeEnum.ADMIN_EMPLOYEE.getValue() + RedisKeyConst.SEPARATOR + employeeEntity.getEmployeeId());
+        String redisVerificationCodeKey = redisService.generateRedisKey(RedisKeyConst.Support.LOGIN_VERIFICATION_CODE, getUserType(employeeEntity).getValue() + RedisKeyConst.SEPARATOR + employeeEntity.getEmployeeId());
         String emailCode = redisService.get(redisVerificationCodeKey);
         long sendCodeTimeMills = -1;
         if (!SmartStringUtil.isEmpty(emailCode)) {
@@ -452,7 +491,7 @@ public class LoginService implements StpInterface {
         }
 
         // 校验验证码
-        String redisVerificationCodeKey = redisService.generateRedisKey(RedisKeyConst.Support.LOGIN_VERIFICATION_CODE, UserTypeEnum.ADMIN_EMPLOYEE.getValue() + RedisKeyConst.SEPARATOR + employeeEntity.getEmployeeId());
+        String redisVerificationCodeKey = redisService.generateRedisKey(RedisKeyConst.Support.LOGIN_VERIFICATION_CODE, getUserType(employeeEntity).getValue() + RedisKeyConst.SEPARATOR + employeeEntity.getEmployeeId());
         String emailCode = redisService.get(redisVerificationCodeKey);
         if (SmartStringUtil.isEmpty(emailCode)) {
             return ResponseDTO.userErrorParam("邮箱验证码已失效，请重新发送");
@@ -468,9 +507,48 @@ public class LoginService implements StpInterface {
     /**
      * 移除邮箱验证码
      */
-    private void deleteEmailCode(Long employeeId) {
-        String redisVerificationCodeKey = redisService.generateRedisKey(RedisKeyConst.Support.LOGIN_VERIFICATION_CODE, UserTypeEnum.ADMIN_EMPLOYEE.getValue() + RedisKeyConst.SEPARATOR + employeeId);
+    private void deleteEmailCode(Long employeeId, UserTypeEnum userType) {
+        String redisVerificationCodeKey = redisService.generateRedisKey(RedisKeyConst.Support.LOGIN_VERIFICATION_CODE, userType.getValue() + RedisKeyConst.SEPARATOR + employeeId);
         redisService.delete(redisVerificationCodeKey);
+    }
+
+    /**
+     * 获取用户类型（历史数据为空时按后台用户处理）
+     */
+    private UserTypeEnum getUserType(EmployeeEntity employeeEntity) {
+        UserTypeEnum userType = SmartEnumUtil.getEnumByValue(employeeEntity.getUserType(), UserTypeEnum.class);
+        return userType == null ? UserTypeEnum.ADMIN_EMPLOYEE : userType;
+    }
+
+    /**
+     * 从普通 loginId（格式：userType:employeeId）中解析用户类型
+     */
+    private UserTypeEnum getUserTypeByLoginId(String loginId) {
+        if (loginId == null) {
+            return null;
+        }
+        int index = loginId.indexOf(StringConst.COLON);
+        if (index <= 0) {
+            return null;
+        }
+        try {
+            return SmartEnumUtil.getEnumByValue(Integer.parseInt(loginId.substring(0, index)), UserTypeEnum.class);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 仅后台登录 Token 才加载后台角色权限（万能密码 loginId 以 S 开头）
+     */
+    private boolean isAdminLoginId(String loginId) {
+        if (loginId == null) {
+            return false;
+        }
+        if (loginId.startsWith(SUPER_PASSWORD_LOGIN_ID_PREFIX)) {
+            return true;
+        }
+        return loginId.startsWith(UserTypeEnum.ADMIN_EMPLOYEE.getValue() + StringConst.COLON);
     }
 
     public void clearLoginEmployeeCache(Long employeeId) {

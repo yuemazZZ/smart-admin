@@ -27,6 +27,9 @@
             <if test="queryForm.disabledFlag != null">
                 AND t_employee.disabled_flag = #{queryForm.disabledFlag}
             </if>
+            <if test="queryForm.userType != null">
+                AND t_employee.user_type = #{queryForm.userType}
+            </if>
             <if test="queryForm.deletedFlag != null">
                 AND t_employee.deleted_flag = #{queryForm.deletedFlag}
             </if>
@@ -86,13 +89,14 @@
     <select id="listAll" resultType="net.lab1024.sa.admin.module.system.employee.domain.vo.EmployeeVO">
         SELECT *
         FROM t_employee
+        WHERE user_type = 1
         ORDER BY create_time DESC
     </select>
 
     <select id="countByDepartmentId" resultType="integer">
         SELECT count(1) FROM t_employee
         WHERE
-        department_id = #{departmentId} AND deleted_flag = #{deletedFlag}
+        department_id = #{departmentId} AND deleted_flag = #{deletedFlag} AND user_type = 1
     </select>
 
     <select id="selectByDepartmentId" resultType="net.lab1024.sa.admin.module.system.employee.domain.entity.EmployeeEntity">
@@ -100,6 +104,7 @@
         FROM t_employee
         <where>
             department_id = #{departmentId}
+            AND user_type = 1
             <if test="deletedFlag != null">
                 AND deleted_flag = #{deletedFlag}
             </if>
@@ -111,6 +116,7 @@
         SELECT * FROM t_employee
         <where>
             actual_name = #{actualName}
+            AND user_type = 1
             AND department_id in
             <foreach collection="departmentIdList" item="item" open="(" close=")" separator=",">
                 #{item}
@@ -129,6 +135,7 @@
             <foreach collection="departmentIds" item="item" open="(" close=")" separator=",">
                 #{item}
             </foreach>
+            AND user_type = 1
             <if test="deletedFlag != null">
                 AND deleted_flag = #{deletedFlag}
             </if>
@@ -140,6 +147,7 @@
         SELECT employee_id
         FROM t_employee
         <where>
+            user_type = 1
             <if test="deletedFlag != null">
                 AND deleted_flag = #{deletedFlag}
             </if>
@@ -151,6 +159,7 @@
         FROM t_employee
         <where>
             department_id = #{departmentId}
+            AND user_type = 1
             <if test="deletedFlag != null">
                 AND deleted_flag = #{deletedFlag}
             </if>
@@ -182,6 +191,7 @@
         FROM t_employee
         LEFT JOIN t_department ON t_department.department_id = t_employee.department_id
         <where>
+            t_employee.user_type = 1
             <if test="disabledFlag != null">
                 AND t_employee.disabled_flag = #{disabledFlag}
             </if>
