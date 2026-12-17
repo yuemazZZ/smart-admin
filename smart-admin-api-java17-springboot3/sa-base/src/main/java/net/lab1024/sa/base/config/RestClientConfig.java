@@ -64,7 +64,7 @@ public class RestClientConfig {
 
         HttpClient httpClient = HttpClients.custom()
                 .setConnectionManager(cm)
-                .setKeepAliveStrategy((response, context) -> TimeValue.of(this.keepAlive, TimeUnit.MICROSECONDS))
+                .setKeepAliveStrategy((response, context) -> TimeValue.of(this.keepAlive, TimeUnit.MILLISECONDS))
                 .build();
 
         factory.setHttpClient(httpClient);

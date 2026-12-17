@@ -37,6 +37,7 @@ SmartAdmin 后端服务，是 [SmartAdmin](https://smartadmin.vip) 快速开发�
 | 数据库 | 默认 MySQL（`mysql-connector-j` 9.3.0），可适配 PostgreSQL 及国产数据库 |
 | SQL 监控 | P6Spy 3.9.1（dev / test 环境） |
 | 缓存 | Redis（Lettuce 连接池）、Redisson 3.50.0、Caffeine、Spring Cache |
+| 消息队列 | Spring AMQP（`spring-boot-starter-amqp`）/ RabbitMQ（JSON 消息、发送确认、死信队列、消费重试） |
 | 接口文档 | SpringDoc OpenAPI 2.8.9 + Knife4j 4.6.0 |
 | 日志 | Log4j2 |
 | 工具库 | Lombok、Hutool 5.8.39、Guava、Apache Commons、Fastjson 2、Reflections、ip2region |
@@ -313,6 +314,7 @@ Controller  →  Service  →  Manager  →  Dao (Mapper)
 | `CacheKeyConst` | `constant` | Spring Cache 缓存 Key 常量（如 `dict_data_cache`） |
 | `RedisKeyConst` | `constant` | Redis Key 前缀常量（验证码、文件、单号、登录验证码等） |
 | `ReloadConst` | `constant` | SmartReload 项目标识（`system_config`、`cache_service` 等） |
+| `RabbitMqConst` | `constant` | RabbitMQ 默认交换机、队列、路由键及死信队列名称 |
 | `SwaggerTagConst` | `constant` | Swagger 分组名称与 `/support` 前缀 |
 
 ### 注解、校验与 JSON 序列化
@@ -341,7 +343,7 @@ Controller  →  Service  →  Manager  →  Dao (Mapper)
 | 服务 / 接口 | 位置 | 用途与常用方法 |
 | --- | --- | --- |
 | `CacheService` | `support/cache` | 缓存管理：`cacheNames()`、`cacheKey(cacheName)`、`removeCache(cacheName)`；实现有 `RedisCacheServiceImpl`、`CaffeineCacheServiceImpl` |
-| `RedisService` | `support/redis` | Redis 常用操作：`get` / `set` / `delete` / `expire` / `hasKey` / `getLock` / `unLock` / `generateRedisKey` |
+| `RedisService` | `support/redis` | Redis 操作封装：字符串（`get` / `set` / `setIfAbsent` / `increment` / `decrement`）、对象（`set` / `getObject`）、Key（`expire` / `getExpire` / `hasKey` / `delete` / `deleteByPattern`）、Hash（`hSet` / `hGet` / `hGetAll` / `hDelete`）、List / Set / ZSet 常用操作、简易锁（`getLock` / `unLock`）及 `generateRedisKey` |
 | `RedissonService` | `support/redis` | Redisson 分布式对象操作封装 |
 | `ApiEncryptService` | `support/apiencrypt` | `encrypt` / `decrypt`；实现：`ApiEncryptServiceAesImpl`（AES）、`ApiEncryptServiceSmImpl`（国密 SM4） |
 | `CaptchaService` | `support/captcha` | 图形验证码生成与校验 |
@@ -425,6 +427,9 @@ Controller  →  Service  →  Manager  →  Dao (Mapper)
 | `spring.datasource.dynamic.druid.*` | 见配置文件 | Druid 连接池公共参数（初始化大小、最大连接数、`filters` 等） |
 | `spring.datasource.druid.*` | 非生产环境启用 | Druid 监控页 `/druid/*`、Web 统计与 AOP 统计 |
 | `spring.data.redis` | `127.0.0.1:6379`，`database: 1` | Redis 连接 |
+| `spring.rabbitmq.*` | `127.0.0.1:5672`，`guest / guest` | RabbitMQ 连接、发送确认、消费重试、并发等配置 |
+| `spring.task.execution.*` | `core-size: 8`、`max-size: 32` | Spring Boot 自动配置的异步任务线程池（`@Async` 使用），无需手写 `ThreadPoolTaskExecutor` |
+| `spring.task.scheduling.*` | `pool.size: 2` | Spring Boot 自动配置的定时任务调度线程池（`@Scheduled` 使用） |
 | `spring.cache.type` | `redis` | 缓存实现 |
 | `file.storage.mode` | `local` | `local` 本地存储 / `cloud` S3 兼容云存储 |
 | `file.storage.local.upload-path` | `/home/smart_admin_v3/upload/` | 本地文件上传目录 |
@@ -491,6 +496,50 @@ public void saveAcrossDataSources() {
 - `@DS` 可标注在类或方法上，方法级优先；同一方法内切换数据源时，事务需使用 `@DSTransactional`，普通 `@Transactional` 仅对当前数据源生效。
 - 多实例部署且需要强一致跨库事务时，需额外引入 Seata 等分布式事务方案。
 - 每个数据源可单独配置 `druid`、`driver-class-name`、`url`、`username`、`password`、`type` 等属性；`primary` 指定的数据源为默认数据源。
+
+### 消息队列（RabbitMQ）
+
+项目已引入 `spring-boot-starter-amqp`，连接与消费参数通过 `spring.rabbitmq.*` 配置，默认开启发送确认（`publisher-confirm-type: correlated`）、路由失败返回（`publisher-returns`、`mandatory`）以及消费重试；失败消息不重新入队，进入死信队列。
+
+`RabbitMqConfig` 自动声明以下内容（名称常量见 `RabbitMqConst`）：
+
+| 类型 | 名称 | 说明 |
+| --- | --- | --- |
+| Topic 交换机 | `smart.admin.exchange` | 默认业务交换机 |
+| 队列 | `smart.admin.queue` | 默认业务队列，绑定死信交换机 |
+| 路由键 | `smart.admin.message` | 默认业务路由键 |
+| Direct 交换机 | `smart.admin.dlx` | 死信交换机 |
+| 死信队列 | `smart.admin.dlq` | 死信队列 |
+| 死信路由键 | `smart.admin.dead` | 死信路由键 |
+
+发送与消费示例：
+
+```java
+@Resource
+private RabbitTemplate rabbitTemplate;
+
+// 发送对象消息（使用 Jackson JSON 转换器）
+rabbitTemplate.convertAndSend(
+        RabbitMqConst.DEFAULT_EXCHANGE,
+        RabbitMqConst.DEFAULT_ROUTING_KEY,
+        message);
+
+// 消费消息
+@RabbitListener(queues = RabbitMqConst.DEFAULT_QUEUE)
+public void onMessage(MyMessage message) {
+    // 处理消息
+}
+```
+
+- 消息转换器只信任 `net.lab1024.sa` 包，新增消息实体请放在该包下。
+- 生产环境请修改 `spring.rabbitmq` 的地址与账号密码，并按需调整 `listener.simple.*` 并发及重试参数。
+
+### Redis 配置与工具
+
+- `RedisConfig` 注册 `RedisTemplate<String, Object>`：key / hashKey 使用 `StringRedisSerializer`（避免 key 带引号），value / hashValue 使用 Jackson JSON 序列化并支持 `LocalDateTime` 等类型。
+- `StringRedisTemplate` 由 Spring Boot 自动配置，`RedisService` 将其用于验证码、登录验证码等纯字符串操作；对象、Hash、List、Set、ZSet 操作使用 `RedisTemplate`。
+- `RedisService.getObject` 兼容历史 FastJSON 字符串缓存；`deleteByPattern` 使用 `SCAN` 而不是阻塞的 `KEYS`。
+- `CustomRedisCacheManager` 支持 `cacheName#ttl` 形式（如 `user#10m`、`appConfig#-1`），默认 TTL 为 7 天；缓存 key 前缀为 `cache:<cacheName>:`。
 
 ---
 

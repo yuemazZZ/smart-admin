@@ -2,17 +2,18 @@ package net.lab1024.sa.base.config;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.task.AsyncTaskExecutor;
+import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.AsyncConfigurer;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
 
 /**
  * 异步调用线程配置
+ * <p>
+ * 线程池使用 Spring Boot 自动配置的 applicationTaskExecutor，
+ * 参数通过 spring.task.execution.* 在 YAML 中维护，不再手工创建 ThreadPoolTaskExecutor。
  *
  * @Author 1024创新实验室-主任: 卓大
  * @Date 2021-09-02 20:21:10
@@ -22,41 +23,12 @@ import java.util.Arrays;
  */
 @Slf4j
 @Configuration
-public class AsyncConfig {
+@EnableAsync
+public class AsyncConfig implements AsyncConfigurer {
 
-    /**
-     * 线程池 配置bean名称
-     */
-    public static final String ASYNC_EXECUTOR_THREAD_NAME = "smart-async-executor";
-
-    /**
-     * 配置线程池
-     *
-     * @return
-     */
-    @Bean(name = ASYNC_EXECUTOR_THREAD_NAME)
-    public AsyncTaskExecutor executor() {
-        int processors = Runtime.getRuntime().availableProcessors();
-        int threadCount = Math.max(1, processors - 1);
-        ThreadPoolTaskExecutor taskExecutor = new ThreadPoolTaskExecutor();
-        // 核心线程数量
-        taskExecutor.setCorePoolSize(threadCount);
-        // 最大线程数量
-        taskExecutor.setMaxPoolSize(threadCount);
-        taskExecutor.setThreadNamePrefix(ASYNC_EXECUTOR_THREAD_NAME);
-        taskExecutor.initialize();
-        return taskExecutor;
-    }
-
-    /**
-     * spring 异步任务 异常配置
-     */
-    @Configuration
-    public static class AsyncExceptionConfig implements AsyncConfigurer {
-        @Override
-        public AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
-            return new AsyncExceptionHandler();
-        }
+    @Override
+    public AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
+        return new AsyncExceptionHandler();
     }
 
     /**

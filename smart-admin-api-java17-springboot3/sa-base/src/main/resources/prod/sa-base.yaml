@@ -41,6 +41,9 @@ spring:
       port: 6379
       password:
       timeout: 10000ms
+      connect-timeout: 5000ms
+      repositories:
+        enabled: false
       lettuce:
         pool:
           max-active: 100
@@ -86,6 +89,52 @@ spring:
   # 缓存实现类型
   cache:
     type: redis
+
+  # RabbitMQ 配置
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5672
+    username: guest
+    password: guest
+    virtual-host: /
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: auto
+        prefetch: 10
+        concurrency: 1
+        max-concurrency: 5
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000ms
+          multiplier: 2
+          max-interval: 10000ms
+
+  # 异步任务线程池（Spring Boot 自动配置，无需手写 ThreadPoolTaskExecutor）
+  task:
+    execution:
+      thread-name-prefix: smart-async-executor-
+      pool:
+        core-size: 8
+        max-size: 32
+        queue-capacity: 500
+        keep-alive: 60s
+        allow-core-thread-timeout: true
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
+    scheduling:
+      thread-name-prefix: smart-scheduling-
+      pool:
+        size: 2
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
 
 # 健康检查
 management:

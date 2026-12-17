@@ -5,6 +5,7 @@ import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.PreDestroy;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -91,15 +92,14 @@ public abstract class OperateLogAspect {
         if (null != config.getCorePoolSize()) {
             corePoolSize = config.getCorePoolSize();
         }
+        int queueCapacity = config.getQueueCapacity() == null ? 1000 : config.getQueueCapacity();
         taskExecutor = new ThreadPoolTaskExecutor();
-        //线程初始化
-        taskExecutor.initialize();
         // 设置核心线程数
         taskExecutor.setCorePoolSize(corePoolSize);
         // 设置最大线程数
         taskExecutor.setMaxPoolSize(corePoolSize * 2);
         // 设置队列容量
-        taskExecutor.setQueueCapacity(1000);
+        taskExecutor.setQueueCapacity(queueCapacity);
         // 设置线程活跃时间（秒）
         taskExecutor.setKeepAliveSeconds(60);
         // 设置默认线程名称
@@ -108,6 +108,18 @@ public abstract class OperateLogAspect {
         taskExecutor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
         // 等待所有任务结束后再关闭线程池
         taskExecutor.setWaitForTasksToCompleteOnShutdown(true);
+        // 所有参数设置完成后再初始化
+        taskExecutor.initialize();
+    }
+
+    /**
+     * 容器关闭时销毁独立操作日志线程池
+     */
+    @PreDestroy
+    public void destroy() {
+        if (taskExecutor != null) {
+            taskExecutor.shutdown();
+        }
     }
 
     protected void handleLog(final JoinPoint joinPoint, final Exception e, Object responseDTO) {
