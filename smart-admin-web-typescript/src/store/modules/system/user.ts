@@ -15,6 +15,7 @@ import { MENU_TYPE_ENUM } from '/@/constants/system/menu-const';
 import { messageApi } from '/@/api/support/message-api';
 import { smartSentry } from '/@/lib/smart-sentry';
 import { localRead, localSave, localRemove } from '/@/utils/local-util';
+import { closeSSE } from '/@/utils/sse';
 
 
 export const useUserStore = defineStore({
@@ -117,6 +118,7 @@ export const useUserStore = defineStore({
 
   actions: {
     logout() {
+      closeSSE();
       this.token = '';
       this.menuList = [];
       this.tagNav = [];

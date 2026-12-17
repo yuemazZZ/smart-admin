@@ -660,6 +660,10 @@ smart:
 - 连接与登录 Token 绑定：退出登录、被踢下线、被顶号、账号禁用时，`SseTokenListener` 会监听 Sa-Token 事件并关闭对应 Token 的 SSE 连接。
 - 前端提示：浏览器原生 `EventSource` 不能自定义 `Authorization` 请求头，若使用当前 Header Token 认证方式，请使用 `fetch` 读取流式响应并携带 `Authorization: Bearer <token>`；或开启 `sa-token.is-read-cookie` 后通过同源 Cookie 认证。
 - 部署提示：Nginx 代理 SSE 时需关闭缓冲，例如 `proxy_buffering off;`、`proxy_read_timeout 3600s;`；接口已设置 `X-Accel-Buffering: no`。
+- 前端已接入 SSE：
+  - `smart-admin-web-typescript`：`src/utils/sse.ts` 使用 `fetch + ReadableStream` 携带 `Authorization` 请求头连接，渠道默认 `admin`；
+  - `smart-app`：`src/lib/smart-sse.js` 优先使用 `EventSource`（Query Token），不支持时降级为 `uni.request` 流式读取，渠道默认 `app`；
+  - 两端均通过 `.env.*` 中的 `VITE_APP_SSE`、`VITE_APP_SSE_CHANNEL` 控制。
 
 ---
 

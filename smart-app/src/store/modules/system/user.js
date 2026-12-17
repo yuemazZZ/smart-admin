@@ -13,6 +13,7 @@ import { USER_TOKEN } from '@/constants/local-storage-key-const';
 import { loginApi } from '@/api/system/login-api';
 import { smartSentry } from '@/lib/smart-sentry';
 import {messageApi} from "@/api/support/message-api";
+import { initSSE, closeSSE } from '@/lib/smart-sse';
 
 const defaultUserInfo = {
   token: '',
@@ -59,12 +60,14 @@ export const useUserStore = defineStore({
 
   actions: {
     logout() {
+      closeSSE();
       this.token = null;
       this.setUserLoginInfo(defaultUserInfo);
       console.log(333,USER_TOKEN);
       uni.removeStorage(USER_TOKEN);
     },
     clearUserLoginInfo() {
+      closeSSE();
       this.setUserLoginInfo(defaultUserInfo);
       console.log(444,USER_TOKEN);
       uni.removeStorage(USER_TOKEN);
@@ -103,6 +106,13 @@ export const useUserStore = defineStore({
       this.lastLoginTime = data.lastLoginTime;
 
       uni.setStorageSync(USER_TOKEN, data.token);
+
+      // 登录后建立 SSE 连接，退出/清理登录信息时关闭
+      if (this.token) {
+        initSSE({ channel: import.meta.env.VITE_APP_SSE_CHANNEL || 'app' });
+      } else {
+        closeSSE();
+      }
 
       // 获取用户未读消息
       if(this.token){

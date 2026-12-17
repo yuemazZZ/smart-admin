@@ -20,7 +20,7 @@
   <TopExpandLayout v-if="layout === LAYOUT_ENUM.TOP_EXPAND.value" />
 </template>
 <script setup lang="ts">
-  import { computed } from 'vue';
+  import { computed, onMounted, onUnmounted } from 'vue';
   import { LAYOUT_ENUM } from '/@/constants/layout-const';
   import SideExpandLayout from './side-expand-layout.vue';
   import TopExpandLayout from './top-expand-layout.vue';
@@ -28,6 +28,15 @@
   import TopLayout from './top-layout.vue';
   import { useAppConfigStore } from '/@/store/modules/system/app-config';
   import RegularChangePasswordModal from './components/change-password/regular-change-password-modal.vue';
+  import { initSSE, closeSSE } from '/@/utils/sse';
 
   const layout = computed(() => useAppConfigStore().$state.layout);
+
+  onMounted(() => {
+    initSSE({ channel: import.meta.env.VITE_APP_SSE_CHANNEL || 'admin' });
+  });
+
+  onUnmounted(() => {
+    closeSSE();
+  });
 </script>

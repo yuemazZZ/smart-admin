@@ -15,4 +15,8 @@ interface ImportMetaEnv {
   VITE_APP_PROJECT_TITLE: string;
   // 项目环境：dev, sit, pre, prod
   VITE_APP_PROFILE: string;
+  // 是否开启 SSE
+  VITE_APP_SSE: string;
+  // SSE 频道
+  VITE_APP_SSE_CHANNEL: string;
 }
