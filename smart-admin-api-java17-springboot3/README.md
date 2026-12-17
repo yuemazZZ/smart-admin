@@ -12,6 +12,7 @@ SmartAdmin 后端服务，是 [SmartAdmin](https://smartadmin.vip) 快速开发�
 - [项目结构](#项目结构)
 - [功能模块](#功能模块)
 - [架构与代码规范](#架构与代码规范)
+- [公共能力速查](#公共能力速查工具类枚举常量与支撑服务)
 - [认证、权限与安全](#认证权限与安全)
 - [配置说明](#配置说明)
 - [快速开始](#快速开始)
@@ -217,6 +218,150 @@ Controller  →  Service  →  Manager  →  Dao (Mapper)
 | `@DataTracerField*` | 数据变更记录字段描述 |
 | `@DataScope` | 数据范围 SQL 控制 |
 | `@SmartReload` | 注册 SmartReload 动态加载钩子 |
+
+---
+
+## 公共能力速查（工具类、枚举、常量与支撑服务）
+
+> 编码前请先查阅本章节；**禁止重复建立同一用处的工具类 / 枚举 / 常量 / 服务，优先复用已有实现，确实没有再新增**。完整开发规范见 [CODING_STANDARDS.md](./CODING_STANDARDS.md)。
+
+### 通用工具类（`sa-base/.../common/util`）
+
+| 类 | 作用 | 常用方法 / 常量 |
+| --- | --- | --- |
+| `SmartBeanUtil` | Bean 属性复制与手动校验 | `copyProperties(source, target)`、`copy(source, Class)`、`copyList(list, Class)`、`verify(obj)` |
+| `SmartBigDecimalUtil` | BigDecimal 安全运算与比较（避免空指针、统一精度） | `add`、`subtract`、`multiply`、`divide`、`setScale`、`isGreaterThan`、`equals`、`percent`、`max`、`min` |
+| `SmartDateFormatterEnum` | 统一日期格式枚举 | `YMD`、`YMD_HM`、`YMD_HMS`、`YM`、`MD`、`CHINESE_MD`、`YMDHMS`、`HMS`、`HM` |
+| `SmartEnumUtil` | 枚举辅助工具 | `checkEnum`、`getEnumByValue`、`getEnumByDesc`、`getEnumByName`、`getEnumDesc`、`getEnumDescByValue`、`getEnumDescByValueList`、`differenceValueList`、`inject` |
+| `SmartExcelUtil` | Excel 导出（基于 FastExcel / POI） | `exportExcel(response, fileName, sheetName, head, data)`、`exportExcelWithWatermark(...)` |
+| `SmartIpUtil` | IP 归属地查询（ip2region）及本机 IP 获取 | `init`、`getRegion(ip)`、`getRegionList(ip)`、`getLocalIp`、`getLocalFirstIp` |
+| `SmartLocalDateUtil` | LocalDate / LocalDateTime 格式化、解析与时间计算 | `format`、`parse`、`parseDate`、`getTimestamp`、`nowSecond`、`formatToChineseWeek`、`toLocalDateTime`、`getDayBalanceTime` |
+| `SmartPageUtil` | MyBatis-Plus 分页与 `PageResult` 转换 | `convert2PageQuery`、`convert2PageResult`、`subListPage` |
+| `SmartRequestUtil` | 当前请求用户上下文（由拦截器写入） | `setRequestUser`、`getRequestUser`、`getRequestUserId`、`remove` |
+| `SmartResponseUtil` | 直接写响应、设置下载响应头 | `write(response, ResponseDTO)`、`setDownloadFileHeader(...)` |
+| `SmartStringUtil` | 字符串拆分转换（Set / List / Array / 数值类型）等 | `splitConvertToSet`、`splitConvertToList`、`splitConvertToIntList`、`splitConvertToLongList`、`splitConvertToIntArray`、`upperCaseFirstChar`、`replace` |
+| `SmartVerificationUtil` | 常用正则常量 | `PHONE_REGEXP`、`FIXED_PHONE_REGEXP`、`PWD_REGEXP`、`CAR_NUMBER`、`DATE`、`DATE_TIME`、`DATE_TIME_HM`、`YEAR_MONTH`、`TIME`、`TIME_SECTION`、`ID_CARD`、`URL`、`EMAIL`、`INTEGER`、`DOUBLE` |
+
+### 公共枚举
+
+#### 基础设施枚举（`sa-base/.../common/enumeration`、`constant`）
+
+| 枚举 | 说明 / 取值 |
+| --- | --- |
+| `BaseEnum` | 所有业务枚举的父接口：`getValue()`、`getDesc()`、`equalsValue(Object)`、`equals(BaseEnum)` |
+| `DataTypeEnum` | 返回数据类型：`NORMAL(1, 普通数据)`、`ENCRYPT(10, 加密数据)` |
+| `GenderEnum` | 性别：`UNKNOWN(0)`、`MAN(1)`、`WOMAN(2)` |
+| `SystemEnvironmentEnum` | 运行环境：`DEV`、`TEST`、`PRE`、`PROD` |
+| `UserTypeEnum` | 用户类型：`ADMIN_EMPLOYEE(1, 员工)` |
+| `LoginDeviceEnum` | 登录设备：`PC(1)`、`ANDROID(2)`、`APPLE(3)`、`H5(4)`、`WEIXIN_MP(5)` |
+
+#### 业务支撑枚举（`sa-base/.../module/support`）
+
+| 枚举 | 说明 / 取值 |
+| --- | --- |
+| `DataMaskingTypeEnum` | 脱敏类型：`COMMON`、`PHONE`、`CHINESE_NAME`、`ID_CARD`、`FIXED_PHONE`、`ADDRESS`、`EMAIL`、`PASSWORD`、`CAR_LICENSE`、`BANK_CARD`、`USER_ID` |
+| `FileFolderTypeEnum` | 文件目录：`COMMON`、`NOTICE`、`HELP_DOC`、`FEEDBACK` 等（区分 public / private 目录） |
+| `LoginLogResultEnum` | 登录结果：`LOGIN_SUCCESS(0)`、`LOGIN_FAIL(1)`、`LOGIN_OUT(2)` |
+| `DictDataStyleEnum` | 字典回显样式：`DEFAULT`、`PRIMARY`、`SUCCESS`、`INFO`、`WARNING`、`DANGER` |
+| `ChangeLogTypeEnum` | 更新日志类型：`MAJOR_UPDATE(1)`、`FUNCTION_UPDATE(2)`、`BUG_FIX(3)` |
+| `ConfigKeyEnum` | 系统参数 Key：`SUPER_PASSWORD("super_password")`、`LEVEL3_PROTECT_CONFIG("level3_protect_config")` |
+| `MessageTypeEnum` | 消息类型：`MAIL(1, 站内信)`、`ORDER(2, 订单)` 等 |
+| `MessageTemplateEnum` | 消息模板定义（模板编码、类型、模板内容） |
+| `MailTemplateTypeEnum` | 邮件模板类型：`STRING`（字符串替换）、`FREEMARKER` |
+| `MailTemplateCodeEnum` | 邮件模板编码（如登录验证码） |
+| `SerialNumberRuleTypeEnum` | 单号周期：`NONE`、`YEAR("[yyyy]")`、`MONTH("[mm]")`、`DAY("[dd]")` |
+| `SerialNumberIdEnum` | 内置单号定义：`ORDER(1)`、`CONTRACT(2)` 等 |
+| `SmartJobTriggerTypeEnum` | 定时任务触发类型：`CRON("cron")`、`FIXED_DELAY("fixed_delay")` |
+| `DataTracerTypeEnum` | 数据变更记录业务类型：`GOODS(1)`、`OA_NOTICE(2)`、`OA_ENTERPRISE(3)` 等，新业务需在此登记 |
+| `CodeDeleteEnum` | 代码生成删除方式：`SINGLE`、`BATCH`、`SINGLE_AND_BATCH` |
+| `CodeFrontComponentEnum` | 代码生成前端组件：`INPUT`、`INPUT_NUMBER`、`TEXTAREA`、`BOOLEAN_SELECT`、`ENUM_SELECT`、`DICT_SELECT`、`DATE`、`DATE_TIME`、`FILE_UPLOAD` 等 |
+| `CodeGeneratorPageTypeEnum` | 代码生成页面类型：`MODAL`、`DRAWER`、`PAGE` |
+| `CodeQueryFieldQueryTypeEnum` | 代码生成查询条件：`LIKE`、`EQUAL`、`DATE_RANGE`、`DATE`、`ENUM`、`DICT` 等 |
+
+#### 管理端枚举（`sa-admin`）
+
+| 枚举 | 说明 / 取值 |
+| --- | --- |
+| `MenuTypeEnum` | 菜单类型：`CATALOG(1, 目录)`、`MENU(2, 菜单)`、`POINTS(3, 功能点)` |
+| `MenuPermsTypeEnum` | 权限模式：`SA_TOKEN(1, Sa-Token 模式)` |
+| `DataScopeTypeEnum` | 数据范围业务类型（如 `NOTICE(1, 系统通知)`），新业务数据范围需登记 |
+| `DataScopeViewTypeEnum` | 数据范围可见级别：`ME(0)`、`DEPARTMENT(1)`、`DEPARTMENT_AND_SUB(2)`、`ALL(10)` |
+| `DataScopeWhereInTypeEnum` | 数据范围过滤方式：`EMPLOYEE(0)`、`DEPARTMENT(1)`、`CUSTOM_STRATEGY(2)` |
+| `CategoryTypeEnum` | 类目类型：`GOODS(1)`、`CUSTOM(2)` |
+| `GoodsStatusEnum` | 商品状态：`APPOINTMENT(1)`、`SELL(2)`、`SELL_OUT(3)` |
+| `EnterpriseTypeEnum` | 企业类型：`NORMAL(1, 有限企业)`、`FOREIGN(2, 外资企业)` |
+| `NoticeVisibleRangeDataTypeEnum` | 通知可见范围：`EMPLOYEE(1, 员工)`、`DEPARTMENT(2, 部门)` |
+
+### 通用领域对象、错误码与常量
+
+| 类 / 接口 | 位置 | 说明 |
+| --- | --- | --- |
+| `ResponseDTO<T>` | `common/domain` | 统一响应：`code`、`level`、`ok`、`msg`、`data`、`dataType`，成功码 `0` |
+| `PageParam` / `PageResult<T>` | `common/domain` | 分页入参（`pageNum`、`pageSize`、`sortItemList` 等）/ 分页出参（`total`、`pages`、`list` 等） |
+| `RequestUser` / `UserPermission` | `common/domain` | 当前请求用户上下文接口（用户 ID、名称、类型、IP、User-Agent）/ Sa-Token 权限与角色信息 |
+| `SystemEnvironment` | `common/domain` | 当前环境信息（是否生产、项目名、`SystemEnvironmentEnum`） |
+| `ValidateData<T>` / `ValidateList<E>` | `common/domain` | 数据 / 集合判空校验包装 |
+| `RequestUrlVO` / `DataScopePlugin` | `common/domain` | 请求路径权限信息 / 数据范围 MyBatis 插件 |
+| `ErrorCode` | `common/code` | 错误码接口，定义 `system` / `user` / `unexpected` 三级 |
+| `SystemErrorCode` | `common/code` | 系统错误码（`SYSTEM_ERROR = 10001`） |
+| `UserErrorCode` | `common/code` | 用户级错误码（`30001+`：参数错误、数据不存在、无权限、登录失效、重复提交等） |
+| `UnexpectedErrorCode` | `common/code` | 未预期错误码（`20001+`） |
+| `ErrorCodeRegister` / `ErrorCodeRangeContainer` | `common/code` | 错误码区间注册与快速查询 |
+| `RequestHeaderConst` | `common/constant` | 请求头常量：`TOKEN = "Authorization"`、`USER_AGENT = "user-agent"` |
+| `StringConst` | `common/constant` | 通用字符串常量（分隔符、空串、冒号等） |
+| `CacheKeyConst` | `constant` | Spring Cache 缓存 Key 常量（如 `dict_data_cache`） |
+| `RedisKeyConst` | `constant` | Redis Key 前缀常量（验证码、文件、单号、登录验证码等） |
+| `ReloadConst` | `constant` | SmartReload 项目标识（`system_config`、`cache_service` 等） |
+| `SwaggerTagConst` | `constant` | Swagger 分组名称与 `/support` 前缀 |
+
+### 注解、校验与 JSON 序列化
+
+| 名称 | 位置 | 说明 |
+| --- | --- | --- |
+| `@NoNeedLogin` | `common/annoation` | 标记接口无需登录 |
+| `@CheckEnum` + `EnumValidator` | `common/validator` | 校验字段值是否为指定 `BaseEnum` 的合法值 |
+| `@SchemaEnum` + `SchemaEnumPropertyCustomizer` | `common/swagger` | 为 Swagger 字段生成枚举取值说明 |
+| `@EnumSerialize` + `EnumSerializer` | `common/json` | 枚举 JSON 序列化扩展 |
+| `LongJsonSerializer` / `LongJsonDeserializer` | `common/json` | Long 类型转字符串，避免前端精度丢失 |
+| `BigDecimalNullZeroSerializer` | `common/json` | BigDecimal 的 null / 零值序列化处理 |
+| `DataMaskingSerializer` | `common/json` | 配合 `@DataMasking` 实现字段脱敏输出 |
+| `FileKeySerializer` / `FileKeyDeserializer` / `FileKeyVoSerializer` / `FileKeyVoDeserializer` | `common/json` | 文件 Key 与访问 URL 的序列化 / 反序列化转换 |
+| `DictDataDeserializer` / `DictDataIntDeserializer` | `common/json` | 字典值反序列化 |
+| `@OperateLog` | `support/operatelog` | 记录用户操作日志 |
+| `@RepeatSubmit` | `support/repeatsubmit` | 防重复提交，`intervalMilliSecond` 可配置间隔 |
+| `@ApiEncrypt` / `@ApiDecrypt` | `support/apiencrypt` | 响应加密 / 请求解密 |
+| `@DataMasking` | `support/datamasking` | 字段级数据脱敏 |
+| `@DataTracerFieldLabel` / `@DataTracerFieldEnum` / `@DataTracerFieldDict` / `@DataTracerFieldSql` / `@DataTracerFieldBigDecimal` | `support/datatracer` | 描述数据变更记录字段的展示方式 |
+| `@DataScope` | `admin/system/datascope` | 数据范围 SQL 过滤注解 |
+| `@SmartReload` | `support/reload` | 声明动态加载命令 |
+
+### 公共支撑服务（可直接注入复用）
+
+| 服务 / 接口 | 位置 | 用途与常用方法 |
+| --- | --- | --- |
+| `CacheService` | `support/cache` | 缓存管理：`cacheNames()`、`cacheKey(cacheName)`、`removeCache(cacheName)`；实现有 `RedisCacheServiceImpl`、`CaffeineCacheServiceImpl` |
+| `RedisService` | `support/redis` | Redis 常用操作：`get` / `set` / `delete` / `expire` / `hasKey` / `getLock` / `unLock` / `generateRedisKey` |
+| `RedissonService` | `support/redis` | Redisson 分布式对象操作封装 |
+| `ApiEncryptService` | `support/apiencrypt` | `encrypt` / `decrypt`；实现：`ApiEncryptServiceAesImpl`（AES）、`ApiEncryptServiceSmImpl`（国密 SM4） |
+| `CaptchaService` | `support/captcha` | 图形验证码生成与校验 |
+| `ConfigService` | `support/config` | 系统参数：`getConfig`、`getConfigValue`、`updateValueByKey`、`queryConfigPage` |
+| `DictService` / `DictManager` | `support/dict` | 数据字典管理、按字典编码取字典项及翻译 |
+| `FileService` / `IFileStorageService` | `support/file` | 文件上传、URL 获取、下载、分页；存储实现：`FileStorageLocalServiceImpl`（本地）、`FileStorageCloudServiceImpl`（S3 兼容云存储） |
+| `MessageService` / `MessageManager` | `support/message` | 站内消息发送（`sendMessage` / `sendTemplateMessage`）、查询、未读数、已读、删除 |
+| `MailService` | `support/mail` | 邮件发送与模板邮件 |
+| `SerialNumberService` | `support/serialnumber` | 业务单号生成与记录查询；策略实现：`SerialNumberMysqlService`、`SerialNumberRedisService`、`SerialNumberInternService` |
+| `DataTracerService` | `support/datatracer` | 数据变更记录：`update`、`insert`、`delete`、`batchDelete`、`addTrace`、`getChangeContent`、`query` |
+| `SmartDataMaskingUtil` | `support/datamasking` | 脱敏工具：`dataMasking(String)`、`dataMasking(Object, DataMaskingTypeEnum)`、`dataMasking(Collection)` |
+| `OperateLogService` / `LoginLogService` | `support/operatelog` / `loginlog` | 操作日志、登录日志查询 |
+| `ReloadService` / `SmartReloadManager` | `support/reload` | SmartReload 注册、查询与动态执行；新命令继承 `AbstractSmartReloadCommand` |
+| `SmartJob` / `SmartJobService` / `SmartJobUtil` | `support/job` | 定时任务接口、管理与工具（`checkCron`、`checkFixedDelay`、`queryNextTime`） |
+| `HeartBeatService` | `support/heartbeat` | 服务心跳记录与查询 |
+| `HelpDocService` / `HelpDocCatalogService` | `support/helpdoc` | 在线帮助文档及目录管理 |
+| `FeedbackService` | `support/feedback` | 意见反馈 |
+| `ChangeLogService` | `support/changelog` | 系统更新日志 |
+| `TableColumnService` | `support/table` | 表格自定义列持久化 |
+| `CodeGeneratorService` | `support/codegenerator` | 代码生成：表查询、表配置、代码预览与下载 |
+| `SecurityLoginService` / `SecurityPasswordService` / `Level3ProtectConfigService` / `SecurityFileService` | `support/securityprotect` | 登录失败锁定、密码复杂度与密码记录、三级等保配置、安全文件校验 |
 
 ---
 
@@ -431,6 +576,8 @@ java -jar sa-admin/target/sa-admin-prod-3.0.0.jar --spring.profiles.active=prod
 
 ## 相关链接
 
+- 开发规范（AI 必读）：[CODING_STANDARDS.md](./CODING_STANDARDS.md)
+- AI 协作入口：[AGENTS.md](./AGENTS.md)
 - 官网：<https://smartadmin.vip>
 - 电脑在线预览：<https://preview.smartadmin.vip>
 - 移动端在线预览：<https://app.smartadmin.vip>
