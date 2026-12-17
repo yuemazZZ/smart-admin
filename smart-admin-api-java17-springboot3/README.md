@@ -397,6 +397,7 @@ Controller  →  Service  →  Manager  →  Dao (Mapper)
 - `POST /login` 仅允许后台用户登录；`POST /client/login` 允许后台用户和散户登录。
 - 登录身份由数据库 `user_type` 决定，Sa-Token 的 `loginId` 格式为 `userType:employeeId`；后台用户同一个 Token 可同时调用后台接口与客户端接口。
 - 散户不加载后台角色、菜单和接口权限；后台员工管理列表默认只查询 `user_type = 1` 的用户。
+- 同账号支持多设备同时在线：登录时以 `LoginDeviceEnum`（PC / ANDROID / APPLE / H5 / WEIXIN_MP）作为 Sa-Token 设备类型，`replaced-range: CURR_DEVICE_TYPE` 表示同一设备类型互踢、不同设备类型可共存。后台与客户端共用账号同时在线时，前端需传入不同的 `loginDevice`。
 
 ### 三级等保与安全能力
 
@@ -656,6 +657,7 @@ smart:
   - `POST /support/sse/send?userId=&channel=&event=message&content=xxx`：测试推送（走 Redis Pub/Sub，多实例可用）
 - 多实例说明：项目监听 Redis 主题 `smart:sse`，`publish*` 方法会被所有实例订阅，只有持有目标连接的实例实际推送；Redis 广播异常时降级为当前实例推送。
 - SSE 超时/断连产生的 `AsyncRequestTimeoutException` 已在全局异常处理中忽略，避免产生无意义的错误日志。
+- 连接与登录 Token 绑定：退出登录、被踢下线、被顶号、账号禁用时，`SseTokenListener` 会监听 Sa-Token 事件并关闭对应 Token 的 SSE 连接。
 - 前端提示：浏览器原生 `EventSource` 不能自定义 `Authorization` 请求头，若使用当前 Header Token 认证方式，请使用 `fetch` 读取流式响应并携带 `Authorization: Bearer <token>`；或开启 `sa-token.is-read-cookie` 后通过同源 Cookie 认证。
 - 部署提示：Nginx 代理 SSE 时需关闭缓冲，例如 `proxy_buffering off;`、`proxy_read_timeout 3600s;`；接口已设置 `X-Accel-Buffering: no`。
 

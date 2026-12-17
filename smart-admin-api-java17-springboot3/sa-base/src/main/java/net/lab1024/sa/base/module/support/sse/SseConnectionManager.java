@@ -85,7 +85,7 @@ public class SseConnectionManager {
      * @param clientId 客户端标识，同一频道同一客户端重连时会替换旧连接
      * @param userId   当前登录用户 ID
      */
-    public SseEmitter connect(String channel, String clientId, Long userId) {
+    public SseEmitter connect(String channel, String clientId, Long userId, String tokenValue) {
         if (!properties.isEnabled()) {
             throw new BusinessException("SSE 未启用");
         }
@@ -102,7 +102,7 @@ public class SseConnectionManager {
 
         long timeout = properties.getTimeout() == null ? 0L : Math.max(properties.getTimeout().toMillis(), 0L);
         SseEmitter emitter = new SseEmitter(timeout);
-        SseConnection connection = new SseConnection(connectionId, finalChannel, finalClientId, userId, emitter);
+        SseConnection connection = new SseConnection(connectionId, finalChannel, finalClientId, userId, tokenValue, emitter);
 
         SseConnection oldConnection = connections.put(connectionId, connection);
         if (oldConnection != null) {
@@ -207,6 +207,50 @@ public class SseConnectionManager {
             // 连接已结束
         }
         return true;
+    }
+
+    /**
+     * 关闭指定 Token 对应的 SSE 连接（退出登录、踢下线、顶号时调用）
+     */
+    public int disconnectByToken(String tokenValue) {
+        if (StringUtils.isBlank(tokenValue)) {
+            return 0;
+        }
+        int count = 0;
+        for (SseConnection connection : new ArrayList<>(connections.values())) {
+            if (tokenValue.equals(connection.tokenValue)
+                    && connections.remove(connection.connectionId, connection)) {
+                closeQuietly(connection.emitter);
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * 关闭指定用户的全部 SSE 连接
+     */
+    public int disconnectByUser(Long userId) {
+        if (userId == null) {
+            return 0;
+        }
+        int count = 0;
+        for (SseConnection connection : new ArrayList<>(connections.values())) {
+            if (userId.equals(connection.userId)
+                    && connections.remove(connection.connectionId, connection)) {
+                closeQuietly(connection.emitter);
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private void closeQuietly(SseEmitter emitter) {
+        try {
+            emitter.complete();
+        } catch (Exception ignored) {
+            // 连接已结束
+        }
     }
 
     // ==================== 多实例广播（Redis Pub/Sub） ====================
@@ -366,13 +410,16 @@ public class SseConnectionManager {
 
         private final Long userId;
 
+        private final String tokenValue;
+
         private final SseEmitter emitter;
 
-        private SseConnection(String connectionId, String channel, String clientId, Long userId, SseEmitter emitter) {
+        private SseConnection(String connectionId, String channel, String clientId, Long userId, String tokenValue, SseEmitter emitter) {
             this.connectionId = connectionId;
             this.channel = channel;
             this.clientId = clientId;
             this.userId = userId;
+            this.tokenValue = tokenValue;
             this.emitter = emitter;
         }
     }

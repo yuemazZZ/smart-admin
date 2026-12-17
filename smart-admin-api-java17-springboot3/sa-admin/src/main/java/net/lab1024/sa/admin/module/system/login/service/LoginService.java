@@ -2,6 +2,7 @@ package net.lab1024.sa.admin.module.system.login.service;
 
 import cn.dev33.satoken.stp.StpInterface;
 import cn.dev33.satoken.stp.StpUtil;
+import cn.dev33.satoken.stp.parameter.SaLoginParameter;
 import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.RandomUtil;
@@ -188,7 +189,9 @@ public class LoginService implements StpInterface {
             // 对于万能密码：受限制sa token 要求loginId唯一，万能密码只能插入一段uuid
             String saTokenLoginId = SUPER_PASSWORD_LOGIN_ID_PREFIX + StringConst.COLON + UUID.randomUUID().toString().replace("-", "") + StringConst.COLON + employeeEntity.getEmployeeId();
             // 万能密码登录只能登录30分钟
-            StpUtil.login(saTokenLoginId, 1800);
+            StpUtil.login(saTokenLoginId, new SaLoginParameter()
+                    .setDeviceType(loginDeviceEnum.name())
+                    .setTimeout(1800L));
 
         } else {
 
@@ -210,7 +213,8 @@ public class LoginService implements StpInterface {
             String saTokenLoginId = userType.getValue() + StringConst.COLON + employeeEntity.getEmployeeId();
 
             // 登录
-            StpUtil.login(saTokenLoginId, String.valueOf(loginDeviceEnum.getDesc()));
+            // 按登录设备类型区分同账号会话：同一设备类型互踢，不同设备类型可同时在线
+            StpUtil.login(saTokenLoginId, loginDeviceEnum.name());
 
             // 移除邮箱验证码
             deleteEmailCode(employeeEntity.getEmployeeId(), userType);

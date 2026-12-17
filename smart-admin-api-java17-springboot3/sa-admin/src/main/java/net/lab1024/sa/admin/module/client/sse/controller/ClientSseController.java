@@ -38,7 +38,7 @@ public class ClientSseController {
         // 关闭 Nginx 缓冲，避免 SSE 消息被攒批或延迟
         response.setHeader("X-Accel-Buffering", "no");
         Long userId = SmartRequestUtil.getRequestUserId();
-        return sseConnectionManager.connect(channel, clientId, userId);
+        return sseConnectionManager.connect(channel, clientId, userId, cn.dev33.satoken.stp.StpUtil.getTokenValue());
     }
 
     @Operation(summary = "断开当前用户的 SSE 连接")
