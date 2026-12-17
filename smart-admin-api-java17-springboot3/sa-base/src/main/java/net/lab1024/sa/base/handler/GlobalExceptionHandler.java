@@ -1,6 +1,7 @@
 package net.lab1024.sa.base.handler;
 
 import cn.dev33.satoken.exception.NotPermissionException;
+import cn.dev33.satoken.exception.SaTokenException;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import net.lab1024.sa.base.common.code.SystemErrorCode;
@@ -87,6 +88,23 @@ public class GlobalExceptionHandler {
             return ResponseDTO.error(UserErrorCode.NO_PERMISSION, e.getMessage());
         }
         return ResponseDTO.error(UserErrorCode.NO_PERMISSION);
+    }
+
+    /**
+     * sa-token 其他认证异常（未登录、Token 失效、活跃超时等）
+     */
+    @ResponseBody
+    @ExceptionHandler(SaTokenException.class)
+    public ResponseDTO<String> saTokenExceptionHandler(SaTokenException e) {
+        int code = e.getCode();
+        if (code == 11041 || code == 11051) {
+            return ResponseDTO.error(UserErrorCode.NO_PERMISSION);
+        } else if (code == 11016) {
+            return ResponseDTO.error(UserErrorCode.LOGIN_ACTIVE_TIMEOUT);
+        } else if (code >= 11011 && code <= 11015) {
+            return ResponseDTO.error(UserErrorCode.LOGIN_STATE_INVALID);
+        }
+        return ResponseDTO.error(UserErrorCode.PARAM_ERROR);
     }
 
 

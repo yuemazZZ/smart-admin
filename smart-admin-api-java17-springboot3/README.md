@@ -76,7 +76,7 @@ smart-admin-api-java17-springboot3
         │   ├── AdminApplication.java    # 启动类，扫描 net.lab1024.sa
         │   ├── config                  # MVC、操作日志切面配置
         │   ├── constant                # 缓存 Key、Swagger 分组
-        │   ├── interceptor             # AdminInterceptor：登录与权限校验
+        │   ├── interceptor             # SmartSaInterceptor：基于 Sa-Token 的拦截器（请求上下文清理）
         │   ├── util                    # AdminRequestUtil
         │   └── module
         │       ├── system              # 登录、员工、部门、角色、菜单、岗位、数据范围、消息、支撑接口
@@ -379,12 +379,12 @@ Controller  →  Service  →  Manager  →  Dao (Mapper)
   ```
 
 - 默认配置：`token-name: Authorization`、`token-prefix: Bearer`、有效期 30 天、自动续签、同账号不允许同时在线（`is-concurrent: false`）。
-- `AdminInterceptor` 拦截后台接口（Swagger 路径与 `/client/**` 除外）：
-  1. 根据 Token 获取登录员工信息，并更新活跃时间；
-  2. 校验登录状态（`@NoNeedLogin` 放行）；
-  3. 校验用户类型必须为后台用户，并校验权限（超级管理员跳过）；
-  4. 将当前用户写入 `SmartRequestUtil` 上下文，请求结束后清理。
-- `ClientInterceptor` 拦截 `/client/**` 客户端接口：校验登录状态，后台用户和散户均可访问，不校验后台菜单权限。
+- 使用 Sa-Token 官方 `SaInterceptor` + `SaRouter` 统一完成登录与路由鉴权（配置在 `MvcConfig`）：
+  1. `@SaCheckPermission` 等注解鉴权由 `SaInterceptor` 自动处理；
+  2. 后台接口（非 `/client/**`）要求必须登录且为后台用户；
+  3. `/client/**` 客户端接口要求登录，后台用户和散户均可访问；
+  4. `@NoNeedLogin`、`@SaIgnore` 接口免登录，已登录时仍写入请求用户上下文；
+  5. 鉴权通过后写入 `SmartRequestUtil` 上下文，请求结束后由 `SmartSaInterceptor` 清理。
 - 登录态、权限、异常分别映射为 `UserErrorCode` 中的错误码（如 `LOGIN_STATE_INVALID`、`NO_PERMISSION`、`LOGIN_ACTIVE_TIMEOUT`）。
 - `LoginService` 实现 `StpInterface`，从角色 / 菜单加载权限列表；登录过程支持验证码、密码加密传输、邮箱验证码 / 双因子登录、登录日志记录。
 
