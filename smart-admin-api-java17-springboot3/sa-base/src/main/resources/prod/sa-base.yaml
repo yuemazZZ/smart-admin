@@ -1,24 +1,37 @@
 spring:
-  # 数据库连接信息
+  # 动态数据源配置：默认主库 master，新增数据源在 dynamic.datasource 下追加，使用 @DS("名称") 切换
   datasource:
-    url: jdbc:mysql://127.0.0.1:3306/smart_admin_v3?autoReconnect=true&useServerPreparedStmts=false&rewriteBatchedStatements=true&characterEncoding=UTF-8&useSSL=false&allowMultiQueries=true&serverTimezone=Asia/Shanghai
-    username: root
-    password: SmartAdmin666
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    initial-size: 10
-    min-idle: 10
-    max-active: 200
-    max-wait: 60000
-    time-between-eviction-runs-millis: 60000
-    min-evictable-idle-time-millis: 300000
-    filters: stat
+    dynamic:
+      primary: master
+      strict: false
+      # Druid 连接池公共配置
+      druid:
+        initial-size: 10
+        min-idle: 10
+        max-active: 200
+        max-wait: 60000
+        time-between-eviction-runs-millis: 60000
+        min-evictable-idle-time-millis: 300000
+        validation-query: SELECT 1
+        filters: stat
+        stat:
+          merge-sql: true
+          slow-sql-millis: 1000
+          log-slow-sql: true
+      datasource:
+        master:
+          type: com.alibaba.druid.pool.DruidDataSource
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          url: jdbc:mysql://127.0.0.1:3306/smart_admin_v3?autoReconnect=true&useServerPreparedStmts=false&rewriteBatchedStatements=true&characterEncoding=UTF-8&useSSL=false&allowMultiQueries=true&serverTimezone=Asia/Shanghai
+          username: root
+          password: SmartAdmin666
+    # Druid 监控（生产环境关闭）
     druid:
-      username: druid
-      password: 1024
-      login:
+      stat-view-servlet:
         enabled: false
-      method:
-        pointcut: net.lab1024.sa..*Service.*
+      web-stat-filter:
+        enabled: false
+      aop-patterns: net.lab1024.sa..*Service.*
 
   # redis 连接池配置信息
   data:

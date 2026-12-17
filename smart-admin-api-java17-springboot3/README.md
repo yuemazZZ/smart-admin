@@ -32,6 +32,7 @@ SmartAdmin 后端服务，是 [SmartAdmin](https://smartadmin.vip) 快速开发�
 | 基础框架 | Spring Boot 3.5.4、Spring MVC、AOP、Validation |
 | 认证鉴权 | Sa-Token 1.44.0（`sa-token-spring-boot3-starter`、`sa-token-redis-jackson`） |
 | ORM | MyBatis-Plus 3.5.12（分页插件、字段自动填充、数据范围插件） |
+| 多数据源 | dynamic-datasource 4.3.1（`dynamic-datasource-spring-boot3-starter`，`@DS` 切换、`@DSTransactional` 本地多数据源事务） |
 | 数据库连接池 | Druid 1.2.25 |
 | 数据库 | 默认 MySQL（`mysql-connector-j` 9.3.0），可适配 PostgreSQL 及国产数据库 |
 | SQL 监控 | P6Spy 3.9.1（dev / test 环境） |
@@ -419,8 +420,10 @@ Controller  →  Service  →  Manager  →  Dao (Mapper)
 
 | 配置 | 默认值 | 说明 |
 | --- | --- | --- |
-| `spring.datasource.url` | `jdbc:p6spy:mysql://127.0.0.1:3306/smart_admin_v3?...` | dev / test 使用 P6Spy 驱动；prod 直连 MySQL 驱动 |
-| `spring.datasource.username / password` | `root / SmartAdmin666` | 修改为实际数据库账号 |
+| `spring.datasource.dynamic.primary` | `master` | 默认主数据源名称 |
+| `spring.datasource.dynamic.datasource.master.*` | `jdbc:p6spy:mysql://127.0.0.1:3306/smart_admin_v3?...` | 主库连接信息；dev / test / pre 使用 P6Spy 驱动，prod 直连 MySQL 驱动 |
+| `spring.datasource.dynamic.druid.*` | 见配置文件 | Druid 连接池公共参数（初始化大小、最大连接数、`filters` 等） |
+| `spring.datasource.druid.*` | 非生产环境启用 | Druid 监控页 `/druid/*`、Web 统计与 AOP 统计 |
 | `spring.data.redis` | `127.0.0.1:6379`，`database: 1` | Redis 连接 |
 | `spring.cache.type` | `redis` | 缓存实现 |
 | `file.storage.mode` | `local` | `local` 本地存储 / `cloud` S3 兼容云存储 |
@@ -434,6 +437,60 @@ Controller  →  Service  →  Manager  →  Dao (Mapper)
 | `sa-token.*` | 见上 | Token 名称、前缀、有效期、并发登录等 |
 
 > 生产部署前请务必修改数据库、Redis、邮件、文件存储凭证，收紧跨域配置，并关闭不必要的接口文档 / 监控入口。
+
+### 多数据源
+
+项目已集成 `dynamic-datasource-spring-boot3-starter`，默认使用名为 `master` 的主数据源；未加 `@DS` 的代码均走主数据源。`DataSourceConfig` 只负责 MyBatis-Plus 的 `SqlSessionFactory`、插件与全局配置，数据源本身由 dynamic-datasource 根据 YAML 自动创建。
+
+新增数据源时，在 `sa-base.yaml` 的 `spring.datasource.dynamic.datasource` 下追加即可，例如：
+
+```yaml
+spring:
+  datasource:
+    dynamic:
+      primary: master
+      strict: false          # 访问不存在的数据源时，是否直接抛异常；false 时回退主库
+      druid:
+        initial-size: 2
+        min-idle: 2
+        max-active: 10
+        max-wait: 60000
+        validation-query: SELECT 1
+        filters: stat
+      datasource:
+        master:
+          type: com.alibaba.druid.pool.DruidDataSource
+          driver-class-name: com.p6spy.engine.spy.P6SpyDriver
+          url: jdbc:p6spy:mysql://127.0.0.1:3306/smart_admin_v3?...
+          username: root
+          password: SmartAdmin666
+        biz:
+          type: com.alibaba.druid.pool.DruidDataSource
+          driver-class-name: com.p6spy.engine.spy.P6SpyDriver
+          url: jdbc:p6spy:mysql://127.0.0.1:3306/smart_admin_biz?...
+          username: root
+          password: SmartAdmin666
+```
+
+使用方式：
+
+```java
+// 在 Service / Manager 方法或类上切换数据源（建议加在业务方法上）
+@DS("biz")
+public List<GoodsVO> queryBizGoods() {
+    // 该方法的数据库操作走 biz 数据源
+}
+
+// 跨数据源的本地事务（基于 dynamic-datasource 的本地事务协调，非强一致分布式事务）
+@DSTransactional
+public void saveAcrossDataSources() {
+    // 同时操作 master 与 biz
+}
+```
+
+- `@DS` 可标注在类或方法上，方法级优先；同一方法内切换数据源时，事务需使用 `@DSTransactional`，普通 `@Transactional` 仅对当前数据源生效。
+- 多实例部署且需要强一致跨库事务时，需额外引入 Seata 等分布式事务方案。
+- 每个数据源可单独配置 `druid`、`driver-class-name`、`url`、`username`、`password`、`type` 等属性；`primary` 指定的数据源为默认数据源。
 
 ---
 
